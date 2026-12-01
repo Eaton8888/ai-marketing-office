@@ -2,7 +2,7 @@
 
 - 目前版本：`1.1.0-phase2`
 - 上線：<https://eaton8888.github.io/ai-marketing-office/>
-- 最近一次已成功的 Pages 部署（視覺更新）：https://github.com/Eaton8888/ai-marketing-office/actions/runs/46617972922
+- 第二階段 Pages 部署：https://github.com/Eaton8888/ai-marketing-office/actions/runs/46619595788 （建置、15 個單元測試與部署都成功）
 - 範圍：第一階段。沒有模型呼叫，沒有公司內部資料。
 
 ## 已完成
