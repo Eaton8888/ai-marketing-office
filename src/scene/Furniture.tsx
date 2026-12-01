@@ -3,23 +3,11 @@ import { useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
 import { MEMBER_SEEDS } from '../domain/members';
 import { LAYOUT, PLANTS, TABLE } from './layout';
-import { SCREENS, type OfficeTextures } from './textures';
+import type { OfficeTextures } from './textures';
 
 export function Screens({ textures }: { textures: OfficeTextures }) {
-  return (
-    <group>
-      {SCREENS.map((screen) => (
-        <ScreenPanel
-          key={screen.id}
-          position={screen.position}
-          rotation={screen.rotation}
-          size={screen.size}
-          glow={screen.glow}
-          texture={textures.screens[screen.id]}
-        />
-      ))}
-    </group>
-  );
+  void textures;
+  return null;
 }
 
 export function ScreenPanel({
@@ -85,15 +73,15 @@ function Desk({ accent, texture, low, wide }: { accent: string; texture?: Office
     <group>
       <mesh position={[0, 0.76, 0]} castShadow={!low}>
         <boxGeometry args={[w, 0.07, 0.72]} />
-        <meshStandardMaterial color="#f8fbff" roughness={0.28} metalness={0.08} />
+        <meshStandardMaterial color="#2c3442" roughness={0.4} metalness={0.35} />
       </mesh>
       <mesh position={[w * 0.42, 0.76, 0.42]} castShadow={!low}>
         <boxGeometry args={[0.55, 0.07, 0.7]} />
-        <meshStandardMaterial color="#f8fbff" roughness={0.28} metalness={0.08} />
+        <meshStandardMaterial color="#2c3442" roughness={0.4} metalness={0.35} />
       </mesh>
       <mesh position={[0, 0.4, 0]}>
         <boxGeometry args={[w - 0.15, 0.62, 0.5]} />
-        <meshStandardMaterial color="#d5deec" />
+        <meshStandardMaterial color="#1c232e" metalness={0.4} roughness={0.4} />
       </mesh>
       <mesh position={[0, 0.8, 0.34]}>
         <boxGeometry args={[w, 0.02, 0.03]} />
@@ -145,7 +133,7 @@ export function Plants() {
 }
 
 function Plant({ x, y, z, scale, variant }: { x: number; y: number; z: number; scale: number; variant: number }) {
-  const leaf = variant % 2 === 0 ? '#1c9a6e' : '#24966a';
+  const leaf = variant % 2 === 0 ? '#1d4a3a' : '#245544';
   return (
     <group position={[x, y, z]} scale={scale}>
       <mesh position={[0, 0.16, 0]}>
@@ -183,15 +171,15 @@ export function HoloTable({ texture }: { texture: OfficeTextures['strategy'] }) 
     <group position={[TABLE.x, 0, TABLE.z]}>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
         <ringGeometry args={[1.05, 1.14, 48]} />
-        <meshBasicMaterial color="#ff4ad8" transparent opacity={0.9} toneMapped={false} side={2} />
+        <meshBasicMaterial color="#4aa3ff" transparent opacity={0.85} toneMapped={false} side={2} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.035, 0]}>
         <ringGeometry args={[1.28, 1.34, 56]} />
-        <meshBasicMaterial color="#3de1ff" transparent opacity={0.8} toneMapped={false} side={2} />
+        <meshBasicMaterial color="#8ec8ff" transparent opacity={0.45} toneMapped={false} side={2} />
       </mesh>
       <mesh position={[0, 0.58, 0]}>
         <cylinderGeometry args={[1.15, 1.22, 0.1, 40]} />
-        <meshStandardMaterial color="#f7fbff" roughness={0.25} metalness={0.1} />
+        <meshStandardMaterial color="#243044" roughness={0.35} metalness={0.4} />
       </mesh>
       <mesh position={[0, 0.64, 0]}>
         <cylinderGeometry args={[0.92, 0.92, 0.02, 36]} />

@@ -1,6 +1,9 @@
 # 開發進度
 
-- 目前版本：`1.1.0-phase2`
+- 目前版本：`1.1.0-phase2` 的視覺預覽分支 `cursor/visual-refactor-a-3039`（尚未合併 main）
+- 正式站仍是 Phase 2：<https://eaton8888.github.io/ai-marketing-office/>
+- 這個分支的預覽：<https://eaton8888.github.io/ai-marketing-office/preview/>
+- 還原點：tag `v1.0-phase2`，分支 `release/v1-phase2`
 - 上線：<https://eaton8888.github.io/ai-marketing-office/>
 - 第二階段 Pages 部署：https://github.com/Eaton8888/ai-marketing-office/actions/runs/46619595788 （建置、15 個單元測試與部署都成功）
 - 範圍：第一階段。沒有模型呼叫，沒有公司內部資料。

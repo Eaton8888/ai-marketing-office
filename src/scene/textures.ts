@@ -14,12 +14,10 @@ export interface ScreenSpec {
 }
 
 export const SCREENS: ScreenSpec[] = [
-  { id: 'board-l', title: '指標清單', kind: 'list', position: [-6.15, 3.95, -4.35], rotation: [0, 0.5, 0], size: [1.15, 2.15], glow: '#3de1ff' },
-  { id: 'meta', title: 'Meta 廣告', kind: 'line', position: [-3.35, 4.15, -5.05], rotation: [0, 0.18, 0], size: [2.35, 1.45], glow: '#3d8bff' },
-  { id: 'chatgpt', title: 'ChatGPT Ads', kind: 'bars', position: [-0.85, 4.2, -5.22], rotation: [0, 0.05, 0], size: [2.35, 1.5], glow: '#ff4fd8' },
-  { id: 'budget', title: '預算監控', kind: 'donut', position: [1.6, 4.15, -5.18], rotation: [0, -0.08, 0], size: [2.15, 1.45], glow: '#f5c14a' },
-  { id: 'market', title: '市場與庫存', kind: 'map', position: [3.85, 4.12, -4.95], rotation: [0, -0.22, 0], size: [2.15, 1.45], glow: '#2ee6c7' },
-  { id: 'board-r', title: '分析清單', kind: 'list', position: [6.05, 3.95, -4.25], rotation: [0, -0.5, 0], size: [1.15, 2.15], glow: '#ff4fd8' },
+  { id: 'meta', title: 'Meta 廣告', kind: 'line', position: [-6.15, 1.55, -5.84], rotation: [0, 0, 0], size: [1.55, 1.05], glow: '#3d8bff' },
+  { id: 'chatgpt', title: 'ChatGPT Ads', kind: 'bars', position: [-4.45, 1.55, -5.84], rotation: [0, 0, 0], size: [1.55, 1.05], glow: '#67b7ff' },
+  { id: 'budget', title: '預算監控', kind: 'donut', position: [-2.75, 1.55, -5.84], rotation: [0, 0, 0], size: [1.55, 1.05], glow: '#d7b56a' },
+  { id: 'market', title: '市場與庫存', kind: 'map', position: [-1.15, 1.55, -5.84], rotation: [0, 0, 0], size: [1.45, 1.05], glow: '#3d8bff' },
 ];
 
 export interface OfficeTextures {

@@ -1,188 +1,209 @@
-import { DECK, GROUND, STAIRS } from './layout';
+import { Html } from '@react-three/drei';
 import type { OfficeTextures } from './textures';
 
-const WHITE = '#f7f9fc';
+const WALL = '#2a3140';
+const FLOOR = '#161b24';
 
 export function Architecture({ textures, low }: { textures: OfficeTextures; low: boolean }) {
   const shadow = !low;
-  const deckW = DECK.x1 - DECK.x0;
-  const deckD = DECK.z1 - DECK.z0;
-  const deckCz = (DECK.z0 + DECK.z1) / 2;
-  const groundW = GROUND.x1 - GROUND.x0;
-  const groundD = GROUND.z1 - GROUND.z0;
-  const groundCz = (GROUND.z0 + GROUND.z1) / 2;
-
   return (
     <group>
-      <mesh position={[0, -0.78, -0.45]} castShadow={shadow} receiveShadow={shadow}>
-        <boxGeometry args={[16.6, 1.2, 11.6]} />
-        <meshStandardMaterial color={WHITE} roughness={0.42} />
+      <mesh position={[0, -0.1, 0]} receiveShadow={shadow}>
+        <boxGeometry args={[16.8, 0.18, 12.6]} />
+        <meshStandardMaterial color={FLOOR} metalness={0.45} roughness={0.42} />
       </mesh>
-      <Neon position={[0, -0.16, 5.38]} size={[16.6, 0.045, 0.08]} color="#3de1ff" />
-      <Neon position={[0, -0.16, -6.28]} size={[16.6, 0.04, 0.06]} color="#ff3ec8" />
-      <Neon position={[-8.32, -0.16, -0.45]} size={[0.06, 0.04, 11.6]} color="#ff4fd8" />
-      <Neon position={[8.32, -0.16, -0.45]} size={[0.06, 0.04, 11.6]} color="#3de1ff" />
-      <mesh position={[0, -0.62, 5.42]}>
-        <boxGeometry args={[7.4, 0.78, 0.16]} />
-        <meshStandardMaterial color="#141a30" metalness={0.25} roughness={0.4} />
+      <mesh position={[0, -0.55, 0]}>
+        <boxGeometry args={[17.3, 0.7, 13.1]} />
+        <meshStandardMaterial color="#10141c" metalness={0.35} roughness={0.5} />
       </mesh>
-      <mesh position={[0, -0.62, 5.52]}>
-        <planeGeometry args={[6.6, 0.62]} />
+      <mesh position={[0, -0.22, 6.55]}>
+        <boxGeometry args={[6.4, 0.42, 0.08]} />
+        <meshStandardMaterial color="#0c1018" />
+      </mesh>
+      <mesh position={[0, -0.22, 6.6]}>
+        <planeGeometry args={[5.8, 0.36]} />
         <meshBasicMaterial map={textures.plaque} toneMapped={false} />
       </mesh>
 
-      <mesh position={[0, -0.045, groundCz]} receiveShadow={shadow}>
-        <boxGeometry args={[groundW, 0.1, groundD]} />
-        <meshPhysicalMaterial color="#f5f8fc" roughness={0.18} metalness={0.12} clearcoat={0.7} clearcoatRoughness={0.18} />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, groundCz]} receiveShadow={shadow}>
-        <planeGeometry args={[groundW - 0.12, groundD - 0.12]} />
-        <meshStandardMaterial map={textures.floors.ground} roughness={0.55} metalness={0.08} transparent opacity={0.45} />
-      </mesh>
-      <Neon position={[0, 0.06, GROUND.z1]} size={[groundW, 0.035, 0.05]} color="#3de1ff" />
-      <Neon position={[0, 0.06, GROUND.z0]} size={[groundW, 0.03, 0.045]} color="#ff4fd8" />
-      <Neon position={[GROUND.x0, 0.06, groundCz]} size={[0.045, 0.03, groundD]} color="#3de1ff" />
-      <Neon position={[GROUND.x1, 0.06, groundCz]} size={[0.045, 0.03, groundD]} color="#ff4fd8" />
+      <ZoneFloor x={-4.05} z={-3.85} w={7.5} d={3.9} tint="#16304a" />
+      <ZoneFloor x={4.05} z={-3.85} w={7.5} d={3.9} tint="#1a2836" />
+      <ZoneFloor x={-5.15} z={0.15} w={5.3} d={2.7} tint="#1c2430" />
+      <ZoneFloor x={0} z={0.95} w={4.2} d={4.3} tint="#102033" />
+      <ZoneFloor x={-5.15} z={3.9} w={5.3} d={3.2} tint="#141c28" />
+      <ZoneFloor x={5.15} z={3.9} w={5.1} d={3.2} tint="#2a211c" />
 
-      <BackWall />
-      <mesh position={[0, 5.15, -5.15]}>
-        <planeGeometry args={[5.6, 0.48]} />
-        <meshBasicMaterial map={textures.header} toneMapped={false} />
-      </mesh>
-      <Neon position={[0, 5.42, -5.05]} size={[13.4, 0.05, 0.08]} color="#ff3ec8" />
-
-      <mesh position={[0, DECK.topY - DECK.thickness / 2, deckCz]} castShadow={shadow} receiveShadow={shadow}>
-        <boxGeometry args={[deckW, DECK.thickness, deckD]} />
-        <meshStandardMaterial color={WHITE} roughness={0.35} />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, DECK.topY + 0.02, deckCz]}>
-        <planeGeometry args={[deckW - 0.08, deckD - 0.08]} />
-        <meshStandardMaterial map={textures.floors.deck} roughness={0.4} metalness={0.06} />
-      </mesh>
-      <mesh position={[0, DECK.topY - 0.28, DECK.z1]}>
-        <boxGeometry args={[deckW, 0.42, 0.12]} />
-        <meshStandardMaterial color={WHITE} />
-      </mesh>
-      <Neon position={[0, DECK.topY + 0.03, DECK.z1 + 0.02]} size={[deckW, 0.03, 0.045]} color="#ff4fd8" />
-      <GlassRail width={deckW - 0.2} />
-
-      <StairFlight x={STAIRS.leftX} />
-      <StairFlight x={STAIRS.rightX} />
-
-      <GlassRoom />
+      <Walls />
+      <DataWall textures={textures} />
+      <StrategyWall />
+      <MuseWall />
+      <ByteBay low={low} />
+      <ZeroBooth />
+      <RoomLabel position={[-4.1, 1.15, -5.55]} text="數據分析區" />
+      <RoomLabel position={[4.1, 1.15, -5.55]} text="商業開發／策略區" />
+      <RoomLabel position={[-6.9, 1.05, 0.15]} text="創意與內容區" />
+      <RoomLabel position={[0, 1.15, -1.15]} text="中央策略會議區" />
+      <RoomLabel position={[-6.9, 1.05, 3.9]} text="技術與自動化區" />
+      <RoomLabel position={[6.9, 1.05, 3.9]} text="反方策略區" />
     </group>
   );
 }
 
-function BackWall() {
-  const panels = [
-    { x: -5.7, z: -4.55, rot: 0.48, w: 2.5 },
-    { x: -3.15, z: -5.25, rot: 0.2, w: 2.7 },
-    { x: 0, z: -5.48, rot: 0, w: 3.3 },
-    { x: 3.15, z: -5.25, rot: -0.2, w: 2.7 },
-    { x: 5.7, z: -4.55, rot: -0.48, w: 2.5 },
-  ];
+function ZoneFloor({ x, z, w, d, tint }: { x: number; z: number; w: number; d: number; tint: string }) {
   return (
-    <group>
-      {panels.map((panel) => (
-        <group key={panel.x} position={[panel.x, 2.55, panel.z]} rotation={[0, panel.rot, 0]}>
-          <mesh>
-            <boxGeometry args={[panel.w, 5.15, 0.16]} />
-            <meshStandardMaterial color="#f4f7fb" roughness={0.4} />
-          </mesh>
-          <mesh position={[0, 2.55, 0.02]}>
-            <boxGeometry args={[panel.w + 0.05, 0.05, 0.06]} />
-            <meshStandardMaterial color="#ff3ec8" emissive="#ff3ec8" emissiveIntensity={2.2} toneMapped={false} />
-          </mesh>
-        </group>
-      ))}
-    </group>
-  );
-}
-
-function GlassRail({ width }: { width: number }) {
-  return (
-    <group position={[0, 0, DECK.z1 + 0.04]}>
-      {[-width / 2, width / 2].map((x) => (
-        <mesh key={x} position={[x, DECK.topY + 0.45, 0]}>
-          <boxGeometry args={[0.06, 0.9, 0.06]} />
-          <meshStandardMaterial color="#d7f6ff" emissive="#3de1ff" emissiveIntensity={0.4} />
-        </mesh>
-      ))}
-      <mesh position={[0, DECK.topY + 0.55, 0]}>
-        <boxGeometry args={[width, 0.62, 0.035]} />
-        <meshPhysicalMaterial color="#d5f6ff" transparent opacity={0.22} roughness={0.05} metalness={0.05} />
-      </mesh>
-      <mesh position={[0, DECK.topY + 0.9, 0]}>
-        <boxGeometry args={[width, 0.045, 0.06]} />
-        <meshStandardMaterial color="#3de1ff" emissive="#3de1ff" emissiveIntensity={2.3} toneMapped={false} />
-      </mesh>
-    </group>
-  );
-}
-
-function GlassRoom() {
-  const panels: { pos: [number, number, number]; rot: number; w: number }[] = [
-    { pos: [0, 1.15, -0.85], rot: 0, w: 3.4 },
-    { pos: [-1.7, 1.15, -0.15], rot: Math.PI / 2, w: 1.4 },
-    { pos: [1.7, 1.15, -0.15], rot: Math.PI / 2, w: 1.4 },
-  ];
-  return (
-    <group>
-      {panels.map((panel) => (
-        <group key={panel.pos.join()} position={panel.pos} rotation={[0, panel.rot, 0]}>
-          <mesh>
-            <boxGeometry args={[panel.w, 1.7, 0.04]} />
-            <meshPhysicalMaterial color="#c9f4ff" transparent opacity={0.16} roughness={0.04} />
-          </mesh>
-          <mesh position={[0, 0.88, 0]}>
-            <boxGeometry args={[panel.w, 0.035, 0.05]} />
-            <meshStandardMaterial color="#3de1ff" emissive="#3de1ff" emissiveIntensity={1.6} toneMapped={false} />
-          </mesh>
-        </group>
-      ))}
-    </group>
-  );
-}
-
-function StairFlight({ x }: { x: number }) {
-  const { topZ, bottomZ, topY, bottomY, steps, width } = STAIRS;
-  const midZ = (topZ + bottomZ) / 2;
-  const midY = (topY + bottomY) / 2;
-  const length = Math.hypot(bottomZ - topZ, topY - bottomY);
-  const tilt = Math.atan2(bottomY - topY, bottomZ - topZ);
-  return (
-    <group>
-      <mesh position={[x, midY, midZ]} rotation={[tilt, 0, 0]} castShadow receiveShadow>
-        <boxGeometry args={[width, 0.22, length]} />
-        <meshStandardMaterial color="#f7fbff" roughness={0.32} />
-      </mesh>
-      {Array.from({ length: steps }, (_, index) => {
-        const t = (index + 0.5) / steps;
-        const z = topZ + (bottomZ - topZ) * t;
-        const y = topY + (bottomY - topY) * t + 0.12;
-        return (
-          <mesh key={index} position={[x, y, z]}>
-            <boxGeometry args={[width * 0.98, 0.035, 0.07]} />
-            <meshStandardMaterial color="#3de1ff" emissive="#3de1ff" emissiveIntensity={1.8} toneMapped={false} />
-          </mesh>
-        );
-      })}
-      {[-1, 1].map((side) => (
-        <mesh key={side} position={[x + (side * width) / 2, midY + 0.28, midZ]} rotation={[tilt, 0, 0]}>
-          <boxGeometry args={[0.045, 0.045, length]} />
-          <meshStandardMaterial color={side < 0 ? '#3de1ff' : '#ff4fd8'} emissive={side < 0 ? '#3de1ff' : '#ff4fd8'} emissiveIntensity={1.7} toneMapped={false} />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
-function Neon({ position, size, color }: { position: [number, number, number]; size: [number, number, number]; color: string }) {
-  return (
-    <mesh position={position}>
-      <boxGeometry args={size} />
-      <meshStandardMaterial color={color} emissive={color} emissiveIntensity={2.5} toneMapped={false} />
+    <mesh position={[x, 0.012, z]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      <planeGeometry args={[w - 0.18, d - 0.18]} />
+      <meshStandardMaterial color={tint} metalness={0.25} roughness={0.55} />
     </mesh>
+  );
+}
+
+function Wall({ position, size }: { position: [number, number, number]; size: [number, number, number] }) {
+  return (
+    <group position={position}>
+      <mesh castShadow receiveShadow>
+        <boxGeometry args={size} />
+        <meshStandardMaterial color={WALL} metalness={0.25} roughness={0.48} />
+      </mesh>
+      <mesh position={[0, size[1] / 2, 0]}>
+        <boxGeometry args={[size[0] + 0.02, 0.025, size[2] + 0.02]} />
+        <meshStandardMaterial color="#4aa3ff" emissive="#2f7fe0" emissiveIntensity={0.7} />
+      </mesh>
+    </group>
+  );
+}
+
+function Walls() {
+  const h = 0.92;
+  return (
+    <group>
+      <Wall position={[0, h / 2, -6.05]} size={[16.4, h, 0.1]} />
+      <Wall position={[-8.15, h / 2, 0]} size={[0.1, h, 12.2]} />
+      <Wall position={[8.15, h / 2, 0]} size={[0.1, h, 12.2]} />
+      <Wall position={[0, h / 2, 6.05]} size={[16.4, h, 0.1]} />
+      <Wall position={[-4.05, h / 2, -1.85]} size={[6.2, h, 0.08]} />
+      <Wall position={[4.2, h / 2, -1.85]} size={[6.4, h, 0.08]} />
+      <Wall position={[-2.45, h / 2, -3.2]} size={[0.08, h, 2.4]} />
+      <Wall position={[-2.45, h / 2, 2.6]} size={[0.08, h, 2.2]} />
+      <Wall position={[2.45, h / 2, 2.55]} size={[0.08, h, 2.5]} />
+      <Wall position={[-5.15, h / 2, 2.15]} size={[4.6, h, 0.08]} />
+    </group>
+  );
+}
+
+function DataWall({ textures }: { textures: OfficeTextures }) {
+  const screens = [
+    ['meta', -6.15],
+    ['chatgpt', -4.45],
+    ['budget', -2.75],
+    ['market', -1.15],
+  ] as const;
+  return (
+    <group>
+      <mesh position={[-4.05, 1.35, -5.92]}>
+        <boxGeometry args={[7.3, 2.15, 0.08]} />
+        <meshStandardMaterial color="#10151e" metalness={0.4} roughness={0.35} />
+      </mesh>
+      {screens.map(([id, x]) => (
+        <group key={id} position={[x, 1.55, -5.84]}>
+          <mesh>
+            <planeGeometry args={[1.55, 1.05]} />
+            <meshBasicMaterial map={textures.screens[id]} toneMapped={false} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+function StrategyWall() {
+  return (
+    <group position={[4.2, 1.25, -5.9]}>
+      <mesh>
+        <boxGeometry args={[6.4, 1.7, 0.06]} />
+        <meshStandardMaterial color="#e7eef6" roughness={0.85} />
+      </mesh>
+      {[-1.6, -0.2, 1.2].map((x) => (
+        <mesh key={x} position={[x, 0.15, 0.04]}>
+          <boxGeometry args={[0.9, 0.55, 0.02]} />
+          <meshStandardMaterial color="#c5d4e4" />
+        </mesh>
+      ))}
+      <mesh position={[0, -0.45, 0.04]}>
+        <boxGeometry args={[4.2, 0.03, 0.02]} />
+        <meshStandardMaterial color="#6d7c8d" />
+      </mesh>
+    </group>
+  );
+}
+
+function MuseWall() {
+  const colors = ['#8d6b4a', '#355c74', '#243044', '#6e4a55'];
+  return (
+    <group position={[-7.95, 0.85, 0.15]}>
+      {colors.map((color, index) => (
+        <mesh key={color} position={[0.05, 0.15 - (index % 2) * 0.15, -0.7 + index * 0.45]}>
+          <boxGeometry args={[0.04, 0.42, 0.36]} />
+          <meshStandardMaterial color={color} roughness={0.6} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+function ByteBay({ low }: { low: boolean }) {
+  return (
+    <group position={[-7.7, 0, 3.9]}>
+      <mesh position={[0, 0.7, 0]} castShadow={!low}>
+        <boxGeometry args={[0.45, 1.3, 1.1]} />
+        <meshStandardMaterial color="#1b222e" metalness={0.55} roughness={0.35} />
+      </mesh>
+      {[-0.35, -0.1, 0.15, 0.4].map((z) => (
+        <mesh key={z} position={[0.24, 0.85, z]}>
+          <boxGeometry args={[0.02, 0.08, 0.16]} />
+          <meshStandardMaterial color="#37d67a" emissive="#1fa85a" emissiveIntensity={0.8} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+function GlassPane() {
+  return <meshPhysicalMaterial color="#d7e4f2" transparent opacity={0.16} roughness={0.04} metalness={0.15} />;
+}
+
+function ZeroBooth() {
+  return (
+    <group position={[5.15, 0, 3.9]}>
+      <mesh position={[0, 0.7, -1.45]}>
+        <boxGeometry args={[4.6, 1.35, 0.04]} />
+        <GlassPane />
+      </mesh>
+      <mesh position={[-2.3, 0.7, 0]}>
+        <boxGeometry args={[0.04, 1.35, 2.8]} />
+        <GlassPane />
+      </mesh>
+      <mesh position={[0, 1.38, -1.45]}>
+        <boxGeometry args={[4.6, 0.03, 0.05]} />
+        <meshStandardMaterial color="#e0a15a" emissive="#c4843a" emissiveIntensity={0.9} />
+      </mesh>
+      <mesh position={[0, 1.05, -1.4]}>
+        <boxGeometry args={[2.2, 0.7, 0.03]} />
+        <meshStandardMaterial color="#2a211c" />
+      </mesh>
+      {[-0.7, -0.2, 0.35].map((x) => (
+        <mesh key={x} position={[x, 1.05, -1.37]}>
+          <boxGeometry args={[0.35, 0.08, 0.02]} />
+          <meshStandardMaterial color="#c4524a" emissive="#a33b36" emissiveIntensity={0.5} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+function RoomLabel({ position, text }: { position: [number, number, number]; text: string }) {
+  return (
+    <Html position={position} center distanceFactor={18} zIndexRange={[4, 0]} pointerEvents="none">
+      <div className="zone-sign">{text}</div>
+    </Html>
   );
 }
