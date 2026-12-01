@@ -347,5 +347,5 @@ function iconTextures(): THREE.Texture[] {
 
 function visibleY(y: number, floorView: FloorView): boolean {
   if (floorView === 'all') return true;
-  return floorView === '2' ? y > 1 : y < 1;
+  return floorView === '2' ? y >= 2.5 : y < 2.5;
 }
