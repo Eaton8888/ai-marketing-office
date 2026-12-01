@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
@@ -16,6 +16,18 @@ const SKIN: Record<string, string> = {
   byte: '#f3d0b4',
   hunter: '#b97855',
   ceo: '#e4b08c',
+};
+
+const SUIT: Record<string, string> = {
+  atlas: '#2c2824',
+  ace: '#1c1e24',
+  muse: '#3a302c',
+  nova: '#242830',
+  zero: '#1a1414',
+  morgan: '#2c261c',
+  byte: '#1e2428',
+  hunter: '#32281c',
+  ceo: '#241e18',
 };
 
 const HAIR: Record<string, string> = {
@@ -58,8 +70,8 @@ export function Avatars({
       {onLevel(CEO_SEAT.y, floorView) ? <CeoAvatar onSelect={onSelectCeo} /> : null}
       {onLevel(CEO_SEAT.y, floorView) ? (
       <group position={[CEO_SEAT.x, CEO_SEAT.y, CEO_SEAT.z]} rotation={[0, CEO_SEAT.rot, 0]}>
-        <Html position={[0, 1.7, 0]} center distanceFactor={24} zIndexRange={[8, 0]} pointerEvents="none">
-          <button type="button" className="nameplate" style={{ ['--accent' as string]: '#d6e6ff', pointerEvents: 'auto' }} onClick={onSelectCeo} onPointerDown={(event) => event.stopPropagation()}>
+        <DistantLabel position={[0.35, 2.45, 0]}>
+          <button type="button" className="nameplate" style={{ ['--accent' as string]: '#d4b36a', pointerEvents: 'auto' }} onClick={onSelectCeo} onPointerDown={(event) => event.stopPropagation()}>
             <span className="nameplate-row">
               <i className="dot" style={{ background: '#d6e6ff' }} />
               <b>柴</b>
@@ -67,7 +79,7 @@ export function Avatars({
             </span>
             <small>CEO · 使用者</small>
           </button>
-        </Html>
+        </DistantLabel>
       </group>
       ) : null}
     </group>
@@ -160,17 +172,17 @@ function MemberAvatar({
           document.body.style.cursor = 'default';
         }}
       >
-        <AvatarBody ref={body} id={member.id} accent={member.accent} phase={phaseOf(member.id)} />
+        <AvatarBody ref={body} id={member.id} accent={SUIT[member.id] ?? '#241c18'} phase={phaseOf(member.id)} />
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
           <ringGeometry args={[0.28, 0.34, 20]} />
-          <meshBasicMaterial color={member.accent} transparent opacity={member.group === 'core' ? 0.9 : 0.45} toneMapped={false} />
+          <meshStandardMaterial color="#b08d57" metalness={0.7} roughness={0.35} transparent opacity={0.65} />
         </mesh>
       </group>
-      <Html position={[0.1, 1.7, 0]} center distanceFactor={24} zIndexRange={[8, 0]} pointerEvents="none">
+      <DistantLabel position={[((phaseOf(member.id) % 5) - 2) * 0.42, 1.9 + (phaseOf(member.id) % 3) * 0.16, 0]}>
         <button
           type="button"
           className={`nameplate ${shown}`}
-          style={{ ['--accent' as string]: member.accent, pointerEvents: 'auto' }}
+          style={{ ['--accent' as string]: '#d4b36a', pointerEvents: 'auto' }}
           onClick={(event) => {
             event.stopPropagation();
             onSelect();
@@ -185,7 +197,28 @@ function MemberAvatar({
           <small className="name-detail">{member.title}</small>
           <small className="name-detail">{statusLabel(shown)}</small>
         </button>
-      </Html>
+      </DistantLabel>
+    </group>
+  );
+}
+
+function DistantLabel({ position, children }: { position: [number, number, number]; children: ReactNode }) {
+  const ref = useRef<Group>(null);
+  const [near, setNear] = useState(false);
+  const point = useRef(new THREE.Vector3());
+  useFrame(({ camera }) => {
+    if (!ref.current) return;
+    ref.current.getWorldPosition(point.current);
+    const next = camera.position.distanceTo(point.current) < 6.2;
+    setNear((value) => (value === next ? value : next));
+  });
+  return (
+    <group ref={ref}>
+      {near ? null : (
+        <Html position={position} center distanceFactor={18} zIndexRange={[8, 0]} pointerEvents="none">
+          {children}
+        </Html>
+      )}
     </group>
   );
 }
@@ -400,7 +433,7 @@ function CeoAvatar({ onSelect }: { onSelect: () => void }) {
         onSelect();
       }}
     >
-      <AvatarBody ref={body} id="ceo" accent="#e8f1ff" phase={1.2} />
+      <AvatarBody ref={body} id="ceo" accent={SUIT.ceo ?? '#241e18'} phase={1.2} />
     </group>
   );
 }

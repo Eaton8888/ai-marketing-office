@@ -59,7 +59,7 @@ export function OfficeScene({
       <MeetingRoom floorView={floorView} low={low} />
       <Lounge floorView={floorView} />
       <CommandGlobe floorView={floorView} />
-      <ServerRacks floorView={floorView} />
+      <ServerRacks floorView={floorView} low={low} />
       <Avatars
         members={members}
         gathering={gathering}

@@ -131,6 +131,17 @@ export const LAYOUT: Record<string, MemberLayout> = {
   byte: { desk: { x: 6.05, y: 0, z: 2.35, rot: Math.PI / 2 }, descend: from1F({ x: 6.05, y: 0, z: 2.35, rot: 0 }), delay: 0.46 },
 };
 
+/** Empty workstations. Rotations match the occupied desks in that department. */
+export const EXTRA_STATIONS: Seat[] = [
+  { x: -5.85, y: 0, z: 0.9, rot: -Math.PI / 2 },
+  { x: -5.7, y: 0, z: 3.4, rot: -Math.PI / 2 },
+  { x: 5.85, y: 0, z: 0.9, rot: Math.PI / 2 },
+  { x: 4.65, y: 0, z: 2.35, rot: Math.PI / 2 },
+  { x: 6.0, y: 0, z: 3.4, rot: Math.PI / 2 },
+  { x: -3.7, y: FY, z: -4.85, rot: Math.PI },
+  { x: 6.35, y: FY, z: -4.35, rot: Math.PI },
+];
+
 export const PLANTS: { x: number; y: number; z: number; scale: number }[] = [
   { x: -7.5, y: 0, z: 5.4, scale: 1.15 },
   { x: 7.45, y: 0, z: 5.35, scale: 1.1 },

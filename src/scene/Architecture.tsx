@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { DECK, STAIRS, type FloorView } from './layout';
 import type { OfficeTextures } from './textures';
@@ -64,7 +64,7 @@ function LowerFloor({ low }: { low: boolean }) {
       <ZoneTint x={5.7} z={2.35} w={4.8} d={3.2} color="#262a30" />
       <ZoneTint x={0.1} z={4.35} w={6.4} d={3.2} color="#2e3036" />
       <Cove y={2.92} z={-6.16} w={16.2} />
-      <Sign en="ADVERTISING" zh="廣告投放部" position={[-5.5, 2.45, 0.85]} width={1.7} />
+      <Sign en="ADVERTISING OPERATIONS" zh="廣告投放部" position={[-5.5, 2.45, 0.85]} width={2.15} />
       <Sign en="CREATIVE / CONTENT" zh="創意與內容部" position={[-5.5, 2.45, 1.35]} width={1.9} />
       <Sign en="DATA ANALYSIS" zh="市場數據部" position={[5.5, 2.45, 0.85]} width={1.7} />
       <Sign en="TECHNICAL / AUTOMATION" zh="技術與自動化部" position={[5.5, 2.45, 1.4]} width={2.15} />
@@ -87,15 +87,22 @@ function UpperFloor({ low, textures }: { low: boolean; textures: OfficeTextures 
       <Wall position={[0, FY + 1.4, -6.25]} size={[16.6, 2.8, 0.12]} />
       <Wall position={[-8.3, FY + 1.4, zCenter]} size={[0.12, 2.8, depth]} />
       <Wall position={[8.3, FY + 1.4, zCenter]} size={[0.12, 2.8, depth]} />
-      <GlassWall position={[-2.75, FY + 1.25, -3.6]} size={[0.04, 2.3, 4.4]} />
-      <GlassWall position={[3.15, FY + 1.25, -3.6]} size={[0.04, 2.3, 4.4]} />
-      <GoldBar position={[-2.75, FY + 2.42, -3.6]} size={[0.06, 0.04, 4.5]} />
-      <GoldBar position={[3.15, FY + 2.42, -3.6]} size={[0.06, 0.04, 4.5]} />
+      <mesh position={[0, FY + 2.78, zCenter]}>
+        <boxGeometry args={[16.2, 0.05, depth - 0.15]} />
+        <meshStandardMaterial color="#14161c" roughness={0.8} metalness={0.15} />
+      </mesh>
+      <GlassWall position={[-2.75, FY + 1.25, -3.6]} size={[0.03, 2.3, 4.4]} />
+      <GlassWall position={[3.15, FY + 1.25, -3.6]} size={[0.03, 2.3, 4.4]} />
+      <Mullions x={-2.72} z0={-5.55} z1={-1.65} y={FY + 1.25} height={2.2} count={8} />
+      <Mullions x={3.18} z0={-5.55} z1={-1.65} y={FY + 1.25} height={2.2} count={8} />
+      <GoldBar position={[-2.75, FY + 2.42, -3.6]} size={[0.045, 0.035, 4.5]} />
+      <GoldBar position={[3.15, FY + 2.42, -3.6]} size={[0.045, 0.035, 4.5]} />
       <Railing />
-      <Cove y={FY + 2.7} z={-6.16} w={16.2} />
+      <Cove y={FY + 2.68} z={-6.16} w={16.2} />
+      <Cove y={FY + 2.68} z={DECK.z1 - 0.08} w={16.2} />
       <Sign en="EXECUTIVE STRATEGY / CEO" zh="策略長辦公室" position={[-5.4, FY + 2.35, -5.95]} width={2.3} />
       <Sign en="CENTRAL MEETING ROOM" zh="中央策略會議室" position={[0.2, FY + 2.45, -5.95]} width={2.4} />
-      <Sign en="FINANCE / RISK" zh="財務與風險" position={[5.6, FY + 2.35, -5.95]} width={2.05} />
+      <Sign en="FINANCE / ADVISORY" zh="財務與顧問" position={[5.6, FY + 2.35, -5.95]} width={2.15} />
       <BigSign />
       <mesh position={[-5.6, FY + 0.04, -4.85]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[1.8, 0.55]} />
@@ -119,6 +126,7 @@ function Railing() {
         <boxGeometry args={[16.4, 0.04, 0.05]} />
         <meshStandardMaterial color={GOLD} metalness={0.82} roughness={0.28} />
       </mesh>
+      <Mullions x={0} z0={-7.6} z1={7.6} y={0.5} height={0.85} count={18} alongX />
     </group>
   );
 }
@@ -145,12 +153,23 @@ function Stairs() {
           </group>
         );
       })}
-      {[-0.78, 0.78].map((side) => (
-        <mesh key={side} position={[STAIRS.x + side, FY * 0.48, (STAIRS.bottomZ + STAIRS.topZ) / 2]}>
-          <boxGeometry args={[0.03, 0.7, STAIRS.bottomZ - STAIRS.topZ]} />
-          <meshPhysicalMaterial color="#d5e2ee" transmission={0.86} thickness={0.12} roughness={0.07} ior={1.45} />
-        </mesh>
-      ))}
+      {[-0.78, 0.78].map((side) => {
+        const span = STAIRS.bottomZ - STAIRS.topZ;
+        const length = Math.hypot(FY, span);
+        const tilt = Math.atan2(FY, span);
+        return (
+          <group key={side}>
+            <mesh position={[STAIRS.x + side, FY * 0.42, (STAIRS.bottomZ + STAIRS.topZ) / 2]} rotation={[-tilt, 0, 0]}>
+              <boxGeometry args={[0.025, length * 0.55, 0.02]} />
+              <meshPhysicalMaterial color="#d5e2ee" transmission={0.86} thickness={0.08} roughness={0.07} ior={1.45} />
+            </mesh>
+            <mesh position={[STAIRS.x + side, FY * 0.72, (STAIRS.bottomZ + STAIRS.topZ) / 2]} rotation={[-tilt, 0, 0]}>
+              <boxGeometry args={[0.04, 0.03, length]} />
+              <meshStandardMaterial color={GOLD} metalness={0.82} roughness={0.28} />
+            </mesh>
+          </group>
+        );
+      })}
     </group>
   );
 }
@@ -199,22 +218,70 @@ function BigSign() {
 
 function City() {
   const map = useMemo(() => cityTexture(), []);
+  const mesh = useRef<THREE.InstancedMesh>(null);
   useEffect(() => () => map.dispose(), [map]);
+  useLayoutEffect(() => {
+    const blocks = mesh.current;
+    if (!blocks) return;
+    const dummy = new THREE.Object3D();
+    for (let index = 0; index < 24; index += 1) {
+      const height = 9 + (index % 7) * 1.5;
+      const x = -15 + (index % 12) * 2.7;
+      const z = -9.2 - Math.floor(index / 12) * 2.8;
+      dummy.position.set(x, height / 2, z);
+      dummy.scale.set(1.35, height, 1.35);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      blocks.setMatrixAt(index, dummy.matrix);
+    }
+    blocks.instanceMatrix.needsUpdate = true;
+  }, []);
   return (
-    <group>
-      <mesh position={[0, 5.2, -10.5]}>
-        <planeGeometry args={[36, 14]} />
-        <meshBasicMaterial map={map} toneMapped={false} />
-      </mesh>
-      <mesh position={[-14, 4.2, -4]}>
-        <boxGeometry args={[3.2, 9, 6]} />
-        <meshStandardMaterial color="#161920" roughness={0.7} />
-      </mesh>
-      <mesh position={[14.5, 5.4, -3]}>
-        <boxGeometry args={[2.6, 11, 5]} />
-        <meshStandardMaterial color="#12151b" roughness={0.7} />
-      </mesh>
-    </group>
+    <instancedMesh ref={mesh} args={[undefined, undefined, 24]} count={24} frustumCulled={false}>
+      <boxGeometry args={[1, 1, 1]} />
+      <meshStandardMaterial map={map} emissive="#c9a46a" emissiveMap={map} emissiveIntensity={0.85} roughness={0.6} metalness={0.05} />
+    </instancedMesh>
+  );
+}
+
+function Mullions({
+  x,
+  z0,
+  z1,
+  y,
+  height,
+  count,
+  alongX = false,
+}: {
+  x: number;
+  z0: number;
+  z1: number;
+  y: number;
+  height: number;
+  count: number;
+  alongX?: boolean;
+}) {
+  const mesh = useRef<THREE.InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const bars = mesh.current;
+    if (!bars) return;
+    const dummy = new THREE.Object3D();
+    for (let index = 0; index < count; index += 1) {
+      const t = count === 1 ? 0.5 : index / (count - 1);
+      if (alongX) dummy.position.set(z0 + (z1 - z0) * t, y, 0);
+      else dummy.position.set(x, y, z0 + (z1 - z0) * t);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      bars.setMatrixAt(index, dummy.matrix);
+    }
+    bars.instanceMatrix.needsUpdate = true;
+  }, [alongX, count, x, y, z0, z1]);
+  return (
+    <instancedMesh ref={mesh} args={[undefined, undefined, count]}>
+      <boxGeometry args={[0.028, height, 0.028]} />
+      <meshStandardMaterial color="#14161c" metalness={0.55} roughness={0.35} />
+    </instancedMesh>
   );
 }
 
@@ -306,27 +373,53 @@ function ZoneTint({ x, z, w, d, color }: { x: number; z: number; w: number; d: n
   );
 }
 
+const SHELF_Y = [0.32, 0.78, 1.24, 1.7];
+
 function Bookshelf({ position, rotation }: { position: [number, number, number]; rotation: [number, number, number] }) {
-  const books = [0.28, 0.34, 0.24, 0.31, 0.22, 0.36, 0.27];
-  const colors = ['#6b3a2a', '#1d2430', '#8a6a3a', '#2a2420', '#4a3030', '#243028', '#5a4632'];
+  const books = useRef<THREE.InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const mesh = books.current;
+    if (!mesh) return;
+    const dummy = new THREE.Object3D();
+    const tint = new THREE.Color();
+    const palette = ['#6b3a2a', '#1d2430', '#8a6a3a', '#2a2420', '#4e3030', '#243028', '#c6a15a', '#3a2418'];
+    let index = 0;
+    SHELF_Y.forEach((shelfY, shelf) => {
+      for (let slot = 0; slot < 8; slot += 1) {
+        const height = 0.22 + ((shelf * 3 + slot) % 4) * 0.04;
+        dummy.position.set(0.08, shelfY + height / 2, -0.48 + slot * 0.13);
+        dummy.scale.set(1, height / 0.28, 0.85 + (slot % 2) * 0.2);
+        dummy.rotation.set(0, 0, 0);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(index, dummy.matrix);
+        tint.set(palette[(shelf + slot) % palette.length] ?? '#3a2418');
+        mesh.setColorAt(index, tint);
+        index += 1;
+      }
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }, []);
   return (
     <group position={position} rotation={rotation}>
-      <mesh position={[0, 0.9, 0]}>
-        <boxGeometry args={[0.28, 1.8, 1.15]} />
+      <mesh position={[0, 1.05, 0]}>
+        <boxGeometry args={[0.32, 2.15, 1.25]} />
         <meshStandardMaterial color="#24180f" roughness={0.7} />
       </mesh>
-      {[0.35, 0.85, 1.35].map((y) => (
+      {SHELF_Y.map((y) => (
         <mesh key={y} position={[0.02, y, 0]}>
-          <boxGeometry args={[0.26, 0.03, 1.05]} />
-          <meshStandardMaterial color={WALNUT} />
+          <boxGeometry args={[0.28, 0.028, 1.12]} />
+          <meshStandardMaterial color={WALNUT} roughness={0.6} />
         </mesh>
       ))}
-      {books.map((height, index) => (
-        <mesh key={height + index} position={[0.08, 0.5 + (index % 3) * 0.5, -0.42 + index * 0.14]}>
-          <boxGeometry args={[0.06, height, 0.1]} />
-          <meshStandardMaterial color={colors[index] ?? WALNUT} roughness={0.8} />
-        </mesh>
-      ))}
+      <instancedMesh ref={books} args={[undefined, undefined, 32]}>
+        <boxGeometry args={[0.055, 0.28, 0.1]} />
+        <meshStandardMaterial roughness={0.75} />
+      </instancedMesh>
+      <mesh position={[0.1, 1.95, 0.15]}>
+        <cylinderGeometry args={[0.05, 0.06, 0.12, 8]} />
+        <meshStandardMaterial color={GOLD} metalness={0.7} roughness={0.35} />
+      </mesh>
     </group>
   );
 }
@@ -378,31 +471,23 @@ function plaque(en: string, zh: string, large: boolean): THREE.Texture {
 
 function cityTexture(): THREE.Texture {
   const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 512;
+  canvas.width = 128;
+  canvas.height = 256;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('無法建立夜景');
-  const sky = ctx.createLinearGradient(0, 0, 0, 512);
-  sky.addColorStop(0, '#070a12');
-  sky.addColorStop(1, '#121826');
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, 1024, 512);
-  for (let i = 0; i < 26; i += 1) {
-    const x = 20 + ((i * 97) % 980);
-    const w = 28 + (i % 4) * 16;
-    const h = 80 + (i % 7) * 40;
-    ctx.fillStyle = '#0c1018';
-    ctx.fillRect(x, 512 - h - 20, w, h);
-    for (let y = 512 - h; y < 490; y += 14) {
-      for (let px = x + 4; px < x + w - 4; px += 10) {
-        if ((px + y + i) % 3 === 0) continue;
-        ctx.fillStyle = (px + y) % 2 === 0 ? 'rgba(255,214,140,0.85)' : 'rgba(120,170,220,0.7)';
-        ctx.fillRect(px, y, 4, 6);
-      }
+  ctx.fillStyle = '#10141c';
+  ctx.fillRect(0, 0, 128, 256);
+  for (let y = 8; y < 248; y += 18) {
+    for (let x = 8; x < 120; x += 16) {
+      const lit = (x * 3 + y) % 5 !== 0;
+      ctx.fillStyle = lit ? ((x + y) % 2 === 0 ? '#e7c98a' : '#7aa6d4') : '#1a2030';
+      ctx.fillRect(x, y, 8, 10);
     }
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(2, 3);
   texture.needsUpdate = true;
   return texture;
 }

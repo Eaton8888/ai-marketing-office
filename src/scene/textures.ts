@@ -18,10 +18,10 @@ export const SCREENS: ScreenSpec[] = [
   { id: 'meeting', title: '策略會議', kind: 'bars', position: [0.2, 4.75, -6.12], rotation: [0, 0, 0], size: [2.4, 1.35], glow: '#3d8bff' },
   { id: 'budget', title: '預算監控', kind: 'donut', position: [4.7, 4.55, -6.12], rotation: [0, 0, 0], size: [1.45, 0.95], glow: '#d4b36a' },
   { id: 'risk', title: '風險評估', kind: 'list', position: [6.7, 4.45, -6.12], rotation: [0, 0, 0], size: [1.35, 0.95], glow: '#d4b36a' },
-  { id: 'ads', title: '轉換數據', kind: 'line', position: [-8.16, 1.6, -0.2], rotation: [0, Math.PI / 2, 0], size: [2.1, 1.15], glow: '#3d8bff' },
-  { id: 'creative', title: '創意牆', kind: 'kpis', position: [-8.16, 1.5, 2.35], rotation: [0, Math.PI / 2, 0], size: [1.8, 1.05], glow: '#d4b36a' },
-  { id: 'market', title: '市場趨勢', kind: 'map', position: [8.16, 1.65, -0.2], rotation: [0, -Math.PI / 2, 0], size: [1.9, 1.1], glow: '#3d8bff' },
-  { id: 'rival', title: '競品觀察', kind: 'bars', position: [8.16, 1.45, 1.15], rotation: [0, -Math.PI / 2, 0], size: [1.5, 0.9], glow: '#d4b36a' },
+  { id: 'ads', title: '轉換數據', kind: 'line', position: [-8.16, 1.7, -0.15], rotation: [0, Math.PI / 2, 0], size: [2.4, 1.35], glow: '#3d8bff' },
+  { id: 'creative', title: '創意牆', kind: 'kpis', position: [-8.16, 1.65, 2.45], rotation: [0, Math.PI / 2, 0], size: [2.3, 1.25], glow: '#d4b36a' },
+  { id: 'market', title: '市場趨勢', kind: 'map', position: [8.16, 1.75, -0.15], rotation: [0, -Math.PI / 2, 0], size: [2.5, 1.4], glow: '#3d8bff' },
+  { id: 'rival', title: '競品觀察', kind: 'bars', position: [8.16, 1.5, 1.35], rotation: [0, -Math.PI / 2, 0], size: [1.7, 1.05], glow: '#d4b36a' },
   { id: 'workflow', title: 'API 工作流', kind: 'list', position: [8.16, 1.5, 2.5], rotation: [0, -Math.PI / 2, 0], size: [1.7, 1.0], glow: '#3d8bff' },
 ];
 
