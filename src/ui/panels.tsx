@@ -117,7 +117,7 @@ function CeoCard() {
       <button type="button" className="ghost" onClick={() => store.openMember('')}>
         返回名單
       </button>
-      <h2>慶 · CEO</h2>
+      <h2>柴 · CEO</h2>
       <p>這是你的座位，在全息策略桌前方。會議由你主持，八位成員不會代你做決定。</p>
       <p className="muted">此座位不是 AI 成員，沒有角色說明，也不會被規則式路由選入出席名單。</p>
     </div>

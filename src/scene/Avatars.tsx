@@ -57,7 +57,7 @@ export function Avatars({
           <button type="button" className="nameplate" style={{ ['--accent' as string]: '#d6e6ff', pointerEvents: 'auto' }} onClick={onSelectCeo} onPointerDown={(event) => event.stopPropagation()}>
             <span className="nameplate-row">
               <i className="dot" style={{ background: '#d6e6ff' }} />
-              <b>慶</b>
+              <b>柴</b>
               <em>您</em>
             </span>
             <small>CEO · 使用者</small>
