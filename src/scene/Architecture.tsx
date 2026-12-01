@@ -1,11 +1,10 @@
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import { DECK, type FloorView } from './layout';
+import { DECK, STAIRS, type FloorView } from './layout';
 import type { OfficeTextures } from './textures';
 
 const GOLD = '#d4b36a';
 const WALNUT = '#3d2918';
-const STONE = '#34373e';
 const FY = DECK.topY;
 
 export function Architecture({
@@ -37,7 +36,7 @@ function Plinth() {
     <group>
       <mesh position={[0, -0.08, 0.1]} receiveShadow>
         <boxGeometry args={[16.6, 0.16, 12.7]} />
-        <meshStandardMaterial color={STONE} roughness={0.38} metalness={0.22} />
+        <StoneMaterial repeat={4} />
       </mesh>
       <mesh position={[0, -0.42, 0.1]}>
         <boxGeometry args={[17.15, 0.52, 13.25]} />
@@ -57,18 +56,18 @@ function LowerFloor({ low }: { low: boolean }) {
       <Wall position={[0, 1.5, -6.25]} size={[16.6, 3.0, 0.12]} />
       <Wall position={[-8.3, 1.5, 0.1]} size={[0.12, 3.0, 12.7]} />
       <Wall position={[8.3, 1.5, 0.1]} size={[0.12, 3.0, 12.7]} />
-      <HalfWall position={[-5.55, 1.5, -0.7]} size={[5.4, 3.0, 0.08]} />
-      <HalfWall position={[5.55, 1.5, -0.55]} size={[5.4, 3.0, 0.08]} />
-      <ZoneTint x={-5.55} z={-3.4} w={5.2} d={5.2} color="#2a2e36" />
-      <ZoneTint x={-5.55} z={2.2} w={5.2} d={4.6} color="#262a30" />
-      <ZoneTint x={5.55} z={-3.3} w={5.2} d={5.2} color="#2a2e36" />
-      <ZoneTint x={5.55} z={2.3} w={5.2} d={4.4} color="#262a30" />
-      <ZoneTint x={0.1} z={4.55} w={6.4} d={3.2} color="#2e3036" />
+      <HalfWall position={[-5.55, 1.5, 1.05]} size={[5.4, 3.0, 0.08]} />
+      <HalfWall position={[5.55, 1.5, 1.05]} size={[5.4, 3.0, 0.08]} />
+      <ZoneTint x={-5.7} z={-0.15} w={4.8} d={2.4} color="#2a2e36" />
+      <ZoneTint x={-5.7} z={2.35} w={4.8} d={3.2} color="#262a30" />
+      <ZoneTint x={5.7} z={-0.15} w={4.8} d={2.4} color="#2a2e36" />
+      <ZoneTint x={5.7} z={2.35} w={4.8} d={3.2} color="#262a30" />
+      <ZoneTint x={0.1} z={4.35} w={6.4} d={3.2} color="#2e3036" />
       <Cove y={2.92} z={-6.16} w={16.2} />
-      <Sign en="ADVERTISING" zh="廣告投放部" position={[-5.5, 2.55, -0.64]} width={1.7} />
-      <Sign en="CREATIVE / CONTENT" zh="創意與內容部" position={[-5.5, 2.55, 0.55]} width={1.9} />
-      <Sign en="DATA ANALYSIS" zh="市場數據部" position={[5.5, 2.55, -0.5]} width={1.7} />
-      <Sign en="TECHNICAL / AUTOMATION" zh="技術與自動化部" position={[5.5, 2.55, 0.7]} width={2.15} />
+      <Sign en="ADVERTISING" zh="廣告投放部" position={[-5.5, 2.45, 0.85]} width={1.7} />
+      <Sign en="CREATIVE / CONTENT" zh="創意與內容部" position={[-5.5, 2.45, 1.35]} width={1.9} />
+      <Sign en="DATA ANALYSIS" zh="市場數據部" position={[5.5, 2.45, 0.85]} width={1.7} />
+      <Sign en="TECHNICAL / AUTOMATION" zh="技術與自動化部" position={[5.5, 2.45, 1.4]} width={2.15} />
       <Sign en="LOUNGE / COLLABORATION" zh="休憩協作" position={[0.1, 2.15, 3.05]} width={2.1} />
       <Bookshelf position={[-7.85, 0, -5.2]} rotation={[0, Math.PI / 2, 0]} />
       {low ? null : <pointLight position={[-6.2, 1.15, -4.6]} color="#e7c98a" intensity={0.6} distance={3.2} />}
@@ -83,15 +82,15 @@ function UpperFloor({ low, textures }: { low: boolean; textures: OfficeTextures 
     <group>
       <mesh position={[0, FY - DECK.thickness / 2, zCenter]} receiveShadow>
         <boxGeometry args={[16.6, DECK.thickness, depth]} />
-        <meshStandardMaterial color={STONE} roughness={0.36} metalness={0.24} />
+        <StoneMaterial repeat={3.2} />
       </mesh>
       <Wall position={[0, FY + 1.4, -6.25]} size={[16.6, 2.8, 0.12]} />
       <Wall position={[-8.3, FY + 1.4, zCenter]} size={[0.12, 2.8, depth]} />
       <Wall position={[8.3, FY + 1.4, zCenter]} size={[0.12, 2.8, depth]} />
-      <GlassWall position={[-2.75, FY + 1.25, -2.4]} size={[0.04, 2.3, 6.4]} />
-      <GlassWall position={[3.15, FY + 1.25, -2.4]} size={[0.04, 2.3, 6.4]} />
-      <GoldBar position={[-2.75, FY + 2.42, -2.4]} size={[0.06, 0.04, 6.5]} />
-      <GoldBar position={[3.15, FY + 2.42, -2.4]} size={[0.06, 0.04, 6.5]} />
+      <GlassWall position={[-2.75, FY + 1.25, -3.6]} size={[0.04, 2.3, 4.4]} />
+      <GlassWall position={[3.15, FY + 1.25, -3.6]} size={[0.04, 2.3, 4.4]} />
+      <GoldBar position={[-2.75, FY + 2.42, -3.6]} size={[0.06, 0.04, 4.5]} />
+      <GoldBar position={[3.15, FY + 2.42, -3.6]} size={[0.06, 0.04, 4.5]} />
       <Railing />
       <Cove y={FY + 2.7} z={-6.16} w={16.2} />
       <Sign en="EXECUTIVE STRATEGY / CEO" zh="策略長辦公室" position={[-5.4, FY + 2.35, -5.95]} width={2.3} />
@@ -114,7 +113,7 @@ function Railing() {
     <group position={[0, FY, DECK.z1]}>
       <mesh position={[0, 0.55, 0]}>
         <boxGeometry args={[16.4, 0.9, 0.03]} />
-        <meshPhysicalMaterial color="#e7eef5" transparent opacity={0.2} roughness={0.08} metalness={0.04} />
+        <meshPhysicalMaterial color="#d5e2ee" transmission={0.88} thickness={0.15} roughness={0.06} metalness={0} ior={1.45} />
       </mesh>
       <mesh position={[0, 1.02, 0]}>
         <boxGeometry args={[16.4, 0.04, 0.05]} />
@@ -125,16 +124,16 @@ function Railing() {
 }
 
 function Stairs() {
-  const steps = 12;
+  const steps = STAIRS.steps;
   const rise = FY / steps;
-  const run = (2.45 - 0.15) / steps;
+  const run = (STAIRS.bottomZ - STAIRS.topZ) / steps;
   return (
     <group>
       {Array.from({ length: steps }, (_, index) => {
         const y = rise * index + rise / 2;
-        const z = 2.45 - run * index - run / 2;
+        const z = STAIRS.bottomZ - run * index - run / 2;
         return (
-          <group key={index} position={[-2.55, y, z]}>
+          <group key={index} position={[STAIRS.x, y, z]}>
             <mesh castShadow receiveShadow>
               <boxGeometry args={[1.5, rise * 0.9, run * 0.94]} />
               <meshStandardMaterial color="#1a1d24" roughness={0.48} metalness={0.28} />
@@ -147,9 +146,9 @@ function Stairs() {
         );
       })}
       {[-0.78, 0.78].map((side) => (
-        <mesh key={side} position={[-2.55 + side, FY * 0.48, 1.3]}>
-          <boxGeometry args={[0.03, 0.7, 2.3]} />
-          <meshPhysicalMaterial color="#e7eef5" transparent opacity={0.18} roughness={0.06} />
+        <mesh key={side} position={[STAIRS.x + side, FY * 0.48, (STAIRS.bottomZ + STAIRS.topZ) / 2]}>
+          <boxGeometry args={[0.03, 0.7, STAIRS.bottomZ - STAIRS.topZ]} />
+          <meshPhysicalMaterial color="#d5e2ee" transmission={0.86} thickness={0.12} roughness={0.07} ior={1.45} />
         </mesh>
       ))}
     </group>
@@ -172,7 +171,7 @@ function Entrance() {
       {[-0.45, 0.45].map((x) => (
         <mesh key={x} position={[x, 1.2, 0.62]}>
           <boxGeometry args={[0.78, 2.2, 0.03]} />
-          <meshPhysicalMaterial color="#d5e4f2" transparent opacity={0.28} roughness={0.05} metalness={0.08} />
+          <meshPhysicalMaterial color="#d5e2ee" transmission={0.9} thickness={0.18} roughness={0.04} ior={1.45} />
         </mesh>
       ))}
     </group>
@@ -219,6 +218,34 @@ function City() {
   );
 }
 
+function StoneMaterial({ repeat }: { repeat: number }) {
+  const map = useMemo(() => stoneTexture(repeat), [repeat]);
+  useEffect(() => () => map.dispose(), [map]);
+  return <meshStandardMaterial map={map} roughness={0.32} metalness={0.34} envMapIntensity={0.85} />;
+}
+
+function stoneTexture(repeat: number): THREE.Texture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('無法建立石材');
+  ctx.fillStyle = '#3c4048';
+  ctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 5000; i += 1) {
+    const x = (i * 47) % 512;
+    const y = (i * 19) % 512;
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.06)';
+    ctx.fillRect(x, y, i % 5 === 0 ? 3 : 1, i % 5 === 0 ? 2 : 1);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(repeat, repeat * 0.75);
+  texture.needsUpdate = true;
+  return texture;
+}
+
 function Wall({ position, size }: { position: [number, number, number]; size: [number, number, number] }) {
   return (
     <group position={position}>
@@ -247,7 +274,7 @@ function GlassWall({ position, size }: { position: [number, number, number]; siz
   return (
     <mesh position={position}>
       <boxGeometry args={size} />
-      <meshPhysicalMaterial color="#e4eef6" transparent opacity={0.2} roughness={0.05} metalness={0.06} />
+      <meshPhysicalMaterial color="#d5e2ee" transmission={0.9} thickness={0.2} roughness={0.05} ior={1.45} />
     </mesh>
   );
 }
@@ -404,13 +431,13 @@ function DeptHits({ floorView }: { floorView: FloorView }) {
 }
 
 const HITS: { id: string; floor: 1 | 2; position: [number, number, number]; size: [number, number] }[] = [
-  { id: 'ceo', floor: 2, position: [-5.5, FY + 0.08, -3.2], size: [5, 5.2] },
-  { id: 'meeting', floor: 2, position: [0.2, FY + 0.08, -2.2], size: [5.2, 5.6] },
-  { id: 'finance', floor: 2, position: [5.7, FY + 0.08, -3], size: [4.8, 5.4] },
-  { id: 'ace', floor: 1, position: [-5.6, 0.06, -3.3], size: [5, 4.6] },
-  { id: 'muse', floor: 1, position: [-5.6, 0.06, 2.2], size: [5, 4.2] },
-  { id: 'nova', floor: 1, position: [5.6, 0.06, -3.2], size: [5, 4.6] },
-  { id: 'byte', floor: 1, position: [5.6, 0.06, 2.3], size: [5, 4.2] },
-  { id: 'holo', floor: 1, position: [0.15, 0.06, 2.5], size: [3.2, 2.6] },
-  { id: 'lounge', floor: 1, position: [0.1, 0.06, 4.6], size: [5.5, 2.4] },
+  { id: 'ceo', floor: 2, position: [-5.5, FY + 0.08, -4.2], size: [5, 3.6] },
+  { id: 'meeting', floor: 2, position: [0.2, FY + 0.08, -3.45], size: [5.2, 3.8] },
+  { id: 'finance', floor: 2, position: [5.7, FY + 0.08, -4], size: [4.6, 3.8] },
+  { id: 'ace', floor: 1, position: [-5.7, 0.06, -0.15], size: [4.6, 2.2] },
+  { id: 'muse', floor: 1, position: [-5.7, 0.06, 2.35], size: [4.6, 2.8] },
+  { id: 'nova', floor: 1, position: [5.7, 0.06, -0.15], size: [4.6, 2.2] },
+  { id: 'byte', floor: 1, position: [5.7, 0.06, 2.35], size: [4.6, 2.8] },
+  { id: 'holo', floor: 1, position: [0.15, 0.06, 1.65], size: [3.2, 2.2] },
+  { id: 'lounge', floor: 1, position: [0.1, 0.06, 4.25], size: [5.5, 2.2] },
 ];

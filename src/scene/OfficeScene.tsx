@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { Bloom, EffectComposer } from '@react-three/postprocessing';
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { Member } from '../types';
 import { Architecture } from './Architecture';
 import { Avatars } from './Avatars';
@@ -27,6 +28,7 @@ export function OfficeScene({
   useEffect(() => () => textures.dispose(), [textures]);
   const gathering = useMemo(() => (gatheringIds ? new Set(gatheringIds) : null), [gatheringIds]);
   const [floorView, setFloorView] = useState<FloorView>('all');
+  useEnvironment();
 
   return (
     <>
@@ -73,6 +75,21 @@ export function OfficeScene({
       ) : null}
     </>
   );
+}
+
+function useEnvironment() {
+  const gl = useThree((state) => state.gl);
+  const scene = useThree((state) => state.scene);
+  useEffect(() => {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = env;
+    return () => {
+      env.dispose();
+      pmrem.dispose();
+      if (scene.environment === env) scene.environment = null;
+    };
+  }, [gl, scene]);
 }
 
 function Backdrop() {

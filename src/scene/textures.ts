@@ -18,11 +18,11 @@ export const SCREENS: ScreenSpec[] = [
   { id: 'meeting', title: '策略會議', kind: 'bars', position: [0.2, 4.75, -6.12], rotation: [0, 0, 0], size: [2.4, 1.35], glow: '#3d8bff' },
   { id: 'budget', title: '預算監控', kind: 'donut', position: [4.7, 4.55, -6.12], rotation: [0, 0, 0], size: [1.45, 0.95], glow: '#d4b36a' },
   { id: 'risk', title: '風險評估', kind: 'list', position: [6.7, 4.45, -6.12], rotation: [0, 0, 0], size: [1.35, 0.95], glow: '#d4b36a' },
-  { id: 'ads', title: '轉換數據', kind: 'line', position: [-8.16, 1.6, -3.5], rotation: [0, Math.PI / 2, 0], size: [2.1, 1.15], glow: '#3d8bff' },
-  { id: 'creative', title: '創意牆', kind: 'kpis', position: [-8.16, 1.5, 2.2], rotation: [0, Math.PI / 2, 0], size: [1.8, 1.05], glow: '#d4b36a' },
-  { id: 'market', title: '市場趨勢', kind: 'map', position: [8.16, 1.65, -3.6], rotation: [0, -Math.PI / 2, 0], size: [1.9, 1.1], glow: '#3d8bff' },
-  { id: 'rival', title: '競品觀察', kind: 'bars', position: [8.16, 1.45, -1.5], rotation: [0, -Math.PI / 2, 0], size: [1.5, 0.9], glow: '#d4b36a' },
-  { id: 'workflow', title: 'API 工作流', kind: 'list', position: [8.16, 1.5, 2.4], rotation: [0, -Math.PI / 2, 0], size: [1.7, 1.0], glow: '#3d8bff' },
+  { id: 'ads', title: '轉換數據', kind: 'line', position: [-8.16, 1.6, -0.2], rotation: [0, Math.PI / 2, 0], size: [2.1, 1.15], glow: '#3d8bff' },
+  { id: 'creative', title: '創意牆', kind: 'kpis', position: [-8.16, 1.5, 2.35], rotation: [0, Math.PI / 2, 0], size: [1.8, 1.05], glow: '#d4b36a' },
+  { id: 'market', title: '市場趨勢', kind: 'map', position: [8.16, 1.65, -0.2], rotation: [0, -Math.PI / 2, 0], size: [1.9, 1.1], glow: '#3d8bff' },
+  { id: 'rival', title: '競品觀察', kind: 'bars', position: [8.16, 1.45, 1.15], rotation: [0, -Math.PI / 2, 0], size: [1.5, 0.9], glow: '#d4b36a' },
+  { id: 'workflow', title: 'API 工作流', kind: 'list', position: [8.16, 1.5, 2.5], rotation: [0, -Math.PI / 2, 0], size: [1.7, 1.0], glow: '#3d8bff' },
 ];
 
 export interface OfficeTextures {
@@ -164,7 +164,7 @@ function series(seed: string, count: number): number[] {
 function drawBars(ctx: CanvasRenderingContext2D, values: number[], x: number, y: number, w: number, h: number): void {
   const gap = 16;
   const bw = (w - gap * (values.length - 1)) / values.length;
-  const colors = ['#3de1ff', '#ff4fd8', '#8d7bff', '#f5c14a', '#3ddc97', '#ff8a3d'];
+  const colors = ['#3de1ff', '#d4b36a', '#8a7044', '#f5c14a', '#3ddc97', '#ff8a3d'];
   values.forEach((value, index) => {
     const bh = (value / 100) * (h - 18);
     ctx.fillStyle = colors[index % colors.length] ?? '#3de1ff';
@@ -196,7 +196,7 @@ function drawDonut(ctx: CanvasRenderingContext2D, values: number[], w: number, t
   const cy = top + (h - top) * 0.48;
   const radius = Math.min(w, h - top) * 0.28;
   const total = values.reduce((sum, value) => sum + value, 0);
-  const colors = ['#3de1ff', '#ff4fd8', '#f5c14a', '#8d7bff'];
+  const colors = ['#3de1ff', '#d4b36a', '#f5c14a', '#8a7044'];
   let angle = -Math.PI / 2;
   values.forEach((value, index) => {
     const slice = (value / total) * Math.PI * 2;
@@ -261,7 +261,7 @@ function drawList(ctx: CanvasRenderingContext2D, title: string, x: number, y: nu
     ctx.fillStyle = 'rgba(255,255,255,0.08)';
     ctx.fill();
     roundRect(ctx, x, py + rowH * 0.48, w * (row[1] / 100), Math.max(8, rowH * 0.22), 6);
-    ctx.fillStyle = index % 2 ? '#ff4fd8' : '#3de1ff';
+    ctx.fillStyle = index % 2 ? '#d4b36a' : '#3de1ff';
     ctx.fill();
   });
 }
@@ -289,7 +289,7 @@ function drawMap(ctx: CanvasRenderingContext2D, x: number, y: number, w: number,
   for (const [px, py] of dots) {
     ctx.beginPath();
     ctx.arc(x + w * px, y + h * py, 7, 0, Math.PI * 2);
-    ctx.fillStyle = '#ff4fd8';
+    ctx.fillStyle = '#d4b36a';
     ctx.fill();
   }
 }
@@ -336,7 +336,7 @@ function headerTexture(): THREE.Texture {
     ctx.fillStyle = 'rgba(8, 14, 32, 0.88)';
     roundRect(ctx, 8, 12, w - 16, h - 24, 16);
     ctx.fill();
-    ctx.strokeStyle = '#ff4fd8';
+    ctx.strokeStyle = '#d4b36a';
     ctx.lineWidth = 6;
     ctx.stroke();
     ctx.textAlign = 'center';

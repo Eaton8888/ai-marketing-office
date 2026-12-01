@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
@@ -140,6 +140,15 @@ export function Plants({ floorView }: { floorView: FloorView }) {
 }
 
 function Plant({ x, y, z, scale }: { x: number; y: number; z: number; scale: number }) {
+  const leaf = useMemo(() => leafTexture(), []);
+  useEffect(() => () => leaf.dispose(), [leaf]);
+  const leaves = [
+    [0.05, 0.7, 0, 0.4],
+    [-0.12, 0.85, 0.04, -0.5],
+    [0.16, 0.78, -0.02, 0.8],
+    [0.02, 0.95, 0.1, 0.1],
+    [-0.04, 0.62, -0.1, -0.9],
+  ] as const;
   return (
     <group position={[x, y, z]} scale={scale}>
       <mesh position={[0, 0.16, 0]}>
@@ -150,14 +159,12 @@ function Plant({ x, y, z, scale }: { x: number; y: number; z: number; scale: num
         <cylinderGeometry args={[0.17, 0.17, 0.025, 12]} />
         <meshStandardMaterial color={GOLD} metalness={0.7} roughness={0.32} />
       </mesh>
-      <mesh position={[0, 0.55, 0]}>
-        <sphereGeometry args={[0.22, 12, 10]} />
-        <meshStandardMaterial color="#1e3a2c" roughness={0.75} />
-      </mesh>
-      <mesh position={[0.16, 0.78, 0.04]}>
-        <sphereGeometry args={[0.16, 10, 8]} />
-        <meshStandardMaterial color="#2f5a40" roughness={0.7} />
-      </mesh>
+      {leaves.map(([lx, ly, lz, rot]) => (
+        <mesh key={ly} position={[lx, ly, lz]} rotation={[0.3, rot, 0.4]}>
+          <planeGeometry args={[0.28, 0.46]} />
+          <meshStandardMaterial map={leaf} transparent roughness={0.7} side={2} />
+        </mesh>
+      ))}
     </group>
   );
 }
@@ -186,7 +193,7 @@ export function MeetingRoom({ floorView, low }: { floorView: FloorView; low: boo
 export function Lounge({ floorView }: { floorView: FloorView }) {
   if (floorView === '2') return null;
   return (
-    <group position={[0.05, 0, 4.55]}>
+    <group position={[0.05, 0, 4.25]}>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} receiveShadow>
         <circleGeometry args={[1.55, 32]} />
         <meshStandardMaterial color="#3a2a22" roughness={0.85} />
@@ -236,7 +243,7 @@ export function CommandGlobe({ floorView }: { floorView: FloorView }) {
   });
   if (floorView === '2') return null;
   return (
-    <group position={[0.15, 0, 2.5]}>
+    <group position={[0.15, 0, 1.65]}>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
         <ringGeometry args={[0.72, 0.8, 40]} />
         <meshStandardMaterial color="#3d8bff" emissive="#1d4e86" emissiveIntensity={0.8} />
@@ -288,6 +295,31 @@ export function ServerRacks({ floorView }: { floorView: FloorView }) {
       ))}
     </group>
   );
+}
+
+function leafTexture(): THREE.Texture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('無法建立葉片');
+  ctx.clearRect(0, 0, 128, 256);
+  ctx.fillStyle = '#2c6a42';
+  ctx.beginPath();
+  ctx.moveTo(64, 6);
+  ctx.bezierCurveTo(124, 70, 108, 190, 64, 248);
+  ctx.bezierCurveTo(20, 190, 4, 70, 64, 6);
+  ctx.fill();
+  ctx.strokeStyle = '#173d28';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(64, 20);
+  ctx.lineTo(64, 230);
+  ctx.stroke();
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+  return texture;
 }
 
 function iconTextures(): THREE.Texture[] {

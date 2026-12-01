@@ -2,11 +2,11 @@
   color-scheme: dark;
   --bg: #070b16;
   --panel: rgba(7, 14, 30, 0.9);
-  --line: rgba(90, 220, 255, 0.45);
-  --text: #eef6ff;
-  --muted: #9eb0c9;
-  --cyan: #3de1ff;
-  --magenta: #ff4fd8;
+  --line: rgba(212, 179, 106, 0.45);
+  --text: #f4efe6;
+  --muted: #b7aa96;
+  --cyan: #d4b36a;
+  --magenta: #c6a15a;
   --warn: #ffc14a;
   --danger: #ff6b7a;
   --ok: #3dffa8;
@@ -214,7 +214,8 @@ code { color: var(--cyan); }
   background: rgba(6, 12, 28, 0.78);
   color: white;
   text-align: left;
-  box-shadow: 0 0 10px color-mix(in srgb, var(--accent, #3de1ff) 45%, transparent);
+  border-color: #d4b36a;
+  box-shadow: none;
 }
 .nameplate-row { display: flex; gap: 3px; align-items: center; }
 .nameplate b { font-size: 11px; }
