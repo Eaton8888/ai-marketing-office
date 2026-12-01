@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { routeParticipants } from '../domain/routing';
 import { useStore, type PanelId } from '../state/store';
 import { DEFAULT_MODE, MEETING_MODES, groupLabel, modeLabel, type MeetingMode } from '../types';
@@ -33,6 +33,15 @@ export function TopBar({ low }: { low: boolean }) {
       </nav>
       <div className="top-actions">
         <span className="chip">{low ? '畫質：省電' : '畫質：高'}</span>
+        <button type="button" className="ghost" onClick={() => window.dispatchEvent(new CustomEvent('amo-floor', { detail: 'all' }))}>
+          全棟
+        </button>
+        <button type="button" className="ghost" onClick={() => window.dispatchEvent(new CustomEvent('amo-floor', { detail: '2' }))}>
+          2F
+        </button>
+        <button type="button" className="ghost" onClick={() => window.dispatchEvent(new CustomEvent('amo-floor', { detail: '1' }))}>
+          1F
+        </button>
         <button type="button" className="ghost" onClick={() => window.dispatchEvent(new Event('amo-reset-camera'))}>
           重設視角
         </button>
@@ -46,6 +55,11 @@ export function MeetingDock() {
   const [question, setQuestion] = useState('');
   const [mode, setMode] = useState<MeetingMode>(DEFAULT_MODE);
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const openDock = () => setOpen(true);
+    window.addEventListener('amo-open-meeting', openDock);
+    return () => window.removeEventListener('amo-open-meeting', openDock);
+  }, []);
   const preview = useMemo(() => {
     const trimmed = question.trim();
     if (!trimmed) return null;

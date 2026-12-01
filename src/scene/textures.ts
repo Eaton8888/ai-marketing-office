@@ -14,12 +14,15 @@ export interface ScreenSpec {
 }
 
 export const SCREENS: ScreenSpec[] = [
-  { id: 'board-l', title: '指標清單', kind: 'list', position: [-6.15, 3.95, -4.35], rotation: [0, 0.5, 0], size: [1.15, 2.15], glow: '#3de1ff' },
-  { id: 'meta', title: 'Meta 廣告', kind: 'line', position: [-3.35, 4.15, -5.05], rotation: [0, 0.18, 0], size: [2.35, 1.45], glow: '#3d8bff' },
-  { id: 'chatgpt', title: 'ChatGPT Ads', kind: 'bars', position: [-0.85, 4.2, -5.22], rotation: [0, 0.05, 0], size: [2.35, 1.5], glow: '#ff4fd8' },
-  { id: 'budget', title: '預算監控', kind: 'donut', position: [1.6, 4.15, -5.18], rotation: [0, -0.08, 0], size: [2.15, 1.45], glow: '#f5c14a' },
-  { id: 'market', title: '市場與庫存', kind: 'map', position: [3.85, 4.12, -4.95], rotation: [0, -0.22, 0], size: [2.15, 1.45], glow: '#2ee6c7' },
-  { id: 'board-r', title: '分析清單', kind: 'list', position: [6.05, 3.95, -4.25], rotation: [0, -0.5, 0], size: [1.15, 2.15], glow: '#ff4fd8' },
+  { id: 'strategy', title: '策略成長', kind: 'line', position: [-5.5, 4.55, -6.12], rotation: [0, 0, 0], size: [1.7, 1.0], glow: '#d4b36a' },
+  { id: 'meeting', title: '策略會議', kind: 'bars', position: [0.2, 4.75, -6.12], rotation: [0, 0, 0], size: [2.4, 1.35], glow: '#3d8bff' },
+  { id: 'budget', title: '預算監控', kind: 'donut', position: [4.7, 4.55, -6.12], rotation: [0, 0, 0], size: [1.45, 0.95], glow: '#d4b36a' },
+  { id: 'risk', title: '風險評估', kind: 'list', position: [6.7, 4.45, -6.12], rotation: [0, 0, 0], size: [1.35, 0.95], glow: '#d4b36a' },
+  { id: 'ads', title: '轉換數據', kind: 'line', position: [-8.16, 1.6, -3.5], rotation: [0, Math.PI / 2, 0], size: [2.1, 1.15], glow: '#3d8bff' },
+  { id: 'creative', title: '創意牆', kind: 'kpis', position: [-8.16, 1.5, 2.2], rotation: [0, Math.PI / 2, 0], size: [1.8, 1.05], glow: '#d4b36a' },
+  { id: 'market', title: '市場趨勢', kind: 'map', position: [8.16, 1.65, -3.6], rotation: [0, -Math.PI / 2, 0], size: [1.9, 1.1], glow: '#3d8bff' },
+  { id: 'rival', title: '競品觀察', kind: 'bars', position: [8.16, 1.45, -1.5], rotation: [0, -Math.PI / 2, 0], size: [1.5, 0.9], glow: '#d4b36a' },
+  { id: 'workflow', title: 'API 工作流', kind: 'list', position: [8.16, 1.5, 2.4], rotation: [0, -Math.PI / 2, 0], size: [1.7, 1.0], glow: '#3d8bff' },
 ];
 
 export interface OfficeTextures {

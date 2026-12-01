@@ -1,22 +1,22 @@
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { RoundedBox } from '@react-three/drei';
+import * as THREE from 'three';
 import type { Group } from 'three';
 import { MEMBER_SEEDS } from '../domain/members';
-import { LAYOUT, PLANTS, TABLE } from './layout';
+import { DECK, LAYOUT, PLANTS, TABLE, TABLE_CHAIRS, type FloorView } from './layout';
 import { SCREENS, type OfficeTextures } from './textures';
 
-export function Screens({ textures }: { textures: OfficeTextures }) {
+const GOLD = '#d4b36a';
+const LEATHER = '#2a211c';
+const WALNUT = '#5a3a24';
+const FY = DECK.topY;
+
+export function Screens({ textures, floorView }: { textures: OfficeTextures; floorView: FloorView }) {
   return (
     <group>
-      {SCREENS.map((screen) => (
-        <ScreenPanel
-          key={screen.id}
-          position={screen.position}
-          rotation={screen.rotation}
-          size={screen.size}
-          glow={screen.glow}
-          texture={textures.screens[screen.id]}
-        />
+      {SCREENS.filter((screen) => visibleY(screen.position[1], floorView)).map((screen) => (
+        <ScreenPanel key={screen.id} position={screen.position} rotation={screen.rotation} size={screen.size} texture={textures.screens[screen.id]} />
       ))}
     </group>
   );
@@ -26,27 +26,20 @@ export function ScreenPanel({
   position,
   rotation = [0, 0, 0],
   size,
-  glow,
   texture,
 }: {
   position: [number, number, number];
   rotation?: [number, number, number];
   size: [number, number];
-  glow: string;
   texture?: OfficeTextures['screens'][string];
 }) {
   const [w, h] = size;
   return (
     <group position={position} rotation={rotation}>
-      <mesh position={[0, 0, -0.05]}>
-        <planeGeometry args={[w + 0.16, h + 0.16]} />
-        <meshBasicMaterial color={glow} transparent opacity={0.28} toneMapped={false} />
-      </mesh>
-      <mesh position={[0, 0, -0.02]}>
-        <boxGeometry args={[w + 0.08, h + 0.08, 0.04]} />
-        <meshStandardMaterial color="#07111f" metalness={0.45} roughness={0.3} />
-      </mesh>
-      <mesh position={[0, 0, 0.015]}>
+      <RoundedBox args={[w + 0.06, h + 0.06, 0.035]} radius={0.012} smoothness={3}>
+        <meshStandardMaterial color="#0c0e12" metalness={0.45} roughness={0.35} />
+      </RoundedBox>
+      <mesh position={[0, 0, 0.02]}>
         <planeGeometry args={[w, h]} />
         <meshBasicMaterial map={texture} toneMapped={false} />
       </mesh>
@@ -54,23 +47,18 @@ export function ScreenPanel({
   );
 }
 
-export function Desks({ textures, low }: { textures: OfficeTextures; low: boolean }) {
+export function Desks({ textures, low, floorView }: { textures: OfficeTextures; low: boolean; floorView: FloorView }) {
   return (
     <group>
       {MEMBER_SEEDS.map((member) => {
         const seat = LAYOUT[member.id]?.desk;
-        if (!seat) return null;
+        if (!seat || !visibleY(seat.y, floorView)) return null;
+        const monitors = member.id === 'ace' || member.id === 'nova' || member.id === 'byte' ? 2 : 1;
         return (
           <group key={member.id} position={[seat.x, seat.y, seat.z]} rotation={[0, seat.rot, 0]}>
             <Chair low={low} />
-            <group position={[0, 0, 0.95]}>
-              <Desk accent={member.accent} texture={textures.desks[member.id]} low={low} wide={member.floor === 2} />
-            </group>
-            <group position={[0, 1.72, 0.35]}>
-              <mesh>
-                <planeGeometry args={[1.35, 0.38]} />
-                <meshBasicMaterial map={textures.signs[member.id]} transparent toneMapped={false} />
-              </mesh>
+            <group position={[0, 0, 0.98]}>
+              <Desk low={low} texture={textures.desks[member.id]} monitors={monitors} />
             </group>
           </group>
         );
@@ -79,38 +67,47 @@ export function Desks({ textures, low }: { textures: OfficeTextures; low: boolea
   );
 }
 
-function Desk({ accent, texture, low, wide }: { accent: string; texture?: OfficeTextures['desks'][string]; low: boolean; wide: boolean }) {
-  const w = wide ? 1.7 : 1.45;
+function Desk({ low, texture, monitors }: { low: boolean; texture?: OfficeTextures['desks'][string]; monitors: number }) {
   return (
     <group>
-      <mesh position={[0, 0.76, 0]} castShadow={!low}>
-        <boxGeometry args={[w, 0.07, 0.72]} />
-        <meshStandardMaterial color="#f8fbff" roughness={0.28} metalness={0.08} />
+      <RoundedBox args={[1.55, 0.06, 0.74]} radius={0.02} smoothness={2} position={[0, 0.76, 0]} castShadow={!low}>
+        <meshStandardMaterial color={WALNUT} roughness={0.55} metalness={0.12} />
+      </RoundedBox>
+      <mesh position={[0, 0.792, 0.35]}>
+        <boxGeometry args={[1.5, 0.012, 0.018]} />
+        <meshStandardMaterial color={GOLD} metalness={0.82} roughness={0.28} />
       </mesh>
-      <mesh position={[w * 0.42, 0.76, 0.42]} castShadow={!low}>
-        <boxGeometry args={[0.55, 0.07, 0.7]} />
-        <meshStandardMaterial color="#f8fbff" roughness={0.28} metalness={0.08} />
+      <mesh position={[0, 0.4, -0.02]}>
+        <boxGeometry args={[1.32, 0.64, 0.5]} />
+        <meshStandardMaterial color="#14161c" metalness={0.28} roughness={0.48} />
       </mesh>
-      <mesh position={[0, 0.4, 0]}>
-        <boxGeometry args={[w - 0.15, 0.62, 0.5]} />
-        <meshStandardMaterial color="#d5deec" />
+      {monitors === 1 ? (
+        <Monitor position={[0, 1.08, -0.08]} texture={texture} w={0.7} h={0.4} />
+      ) : (
+        <>
+          <Monitor position={[-0.34, 1.08, -0.08]} texture={texture} w={0.58} h={0.36} />
+          <Monitor position={[0.34, 1.08, -0.08]} texture={texture} w={0.58} h={0.36} />
+        </>
+      )}
+      <pointLight position={[0, 1.15, 0.2]} color="#f3e2bc" intensity={0.25} distance={1.8} />
+    </group>
+  );
+}
+
+function Monitor({ position, texture, w, h }: { position: [number, number, number]; texture?: OfficeTextures['desks'][string]; w: number; h: number }) {
+  return (
+    <group position={position}>
+      <mesh position={[0, -h * 0.55, 0]}>
+        <cylinderGeometry args={[0.012, 0.016, 0.16, 8]} />
+        <meshStandardMaterial color={GOLD} metalness={0.75} roughness={0.32} />
       </mesh>
-      <mesh position={[0, 0.8, 0.34]}>
-        <boxGeometry args={[w, 0.02, 0.03]} />
-        <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={1.8} toneMapped={false} />
+      <RoundedBox args={[w, h, 0.028]} radius={0.008} smoothness={2}>
+        <meshStandardMaterial color="#0b0d11" metalness={0.4} roughness={0.32} />
+      </RoundedBox>
+      <mesh position={[0, 0, 0.016]}>
+        <planeGeometry args={[w - 0.035, h - 0.035]} />
+        <meshBasicMaterial map={texture} toneMapped={false} />
       </mesh>
-      {[-0.28, 0.28].map((x) => (
-        <group key={x} position={[x * (wide ? 1.3 : 1), 1.08, 0.18]}>
-          <mesh>
-            <boxGeometry args={[0.52, 0.36, 0.04]} />
-            <meshStandardMaterial color="#0b1426" />
-          </mesh>
-          <mesh position={[0, 0, -0.025]} rotation={[0, Math.PI, 0]}>
-            <planeGeometry args={[0.46, 0.3]} />
-            <meshBasicMaterial map={texture} toneMapped={false} />
-          </mesh>
-        </group>
-      ))}
     </group>
   );
 }
@@ -118,106 +115,205 @@ function Desk({ accent, texture, low, wide }: { accent: string; texture?: Office
 function Chair({ low }: { low: boolean }) {
   return (
     <group>
-      <mesh position={[0, 0.28, 0]}>
-        <cylinderGeometry args={[0.045, 0.06, 0.36, 8]} />
-        <meshStandardMaterial color="#2c3548" metalness={0.55} roughness={0.35} />
+      <mesh position={[0, 0.22, 0]}>
+        <cylinderGeometry args={[0.035, 0.05, 0.34, 12]} />
+        <meshStandardMaterial color={GOLD} metalness={0.78} roughness={0.3} />
       </mesh>
-      <mesh position={[0, 0.48, 0]} castShadow={!low}>
-        <boxGeometry args={[0.48, 0.07, 0.48]} />
-        <meshStandardMaterial color="#2a3344" roughness={0.45} />
-      </mesh>
-      <mesh position={[0, 0.82, -0.2]} castShadow={!low}>
-        <boxGeometry args={[0.48, 0.56, 0.07]} />
-        <meshStandardMaterial color="#242c3c" roughness={0.5} />
-      </mesh>
+      <RoundedBox args={[0.48, 0.07, 0.48]} radius={0.03} position={[0, 0.46, 0]} castShadow={!low}>
+        <meshStandardMaterial color={LEATHER} roughness={0.62} />
+      </RoundedBox>
+      <RoundedBox args={[0.48, 0.52, 0.07]} radius={0.03} position={[0, 0.78, -0.2]} castShadow={!low}>
+        <meshStandardMaterial color="#1a1512" roughness={0.66} />
+      </RoundedBox>
     </group>
   );
 }
 
-export function Plants() {
+export function Plants({ floorView }: { floorView: FloorView }) {
   return (
     <group>
-      {PLANTS.map((plant, index) => (
-        <Plant key={`${plant.x}-${plant.z}`} {...plant} variant={index} />
+      {PLANTS.filter((plant) => visibleY(plant.y, floorView)).map((plant) => (
+        <Plant key={`${plant.x}-${plant.z}`} {...plant} />
       ))}
     </group>
   );
 }
 
-function Plant({ x, y, z, scale, variant }: { x: number; y: number; z: number; scale: number; variant: number }) {
-  const leaf = variant % 2 === 0 ? '#1c9a6e' : '#24966a';
+function Plant({ x, y, z, scale }: { x: number; y: number; z: number; scale: number }) {
   return (
     <group position={[x, y, z]} scale={scale}>
       <mesh position={[0, 0.16, 0]}>
-        <cylinderGeometry args={[0.16, 0.13, 0.28, 10]} />
-        <meshStandardMaterial color="#f7fbff" />
+        <cylinderGeometry args={[0.16, 0.13, 0.28, 12]} />
+        <meshStandardMaterial color="#1c140e" roughness={0.7} />
+      </mesh>
+      <mesh position={[0, 0.32, 0]}>
+        <cylinderGeometry args={[0.17, 0.17, 0.025, 12]} />
+        <meshStandardMaterial color={GOLD} metalness={0.7} roughness={0.32} />
       </mesh>
       <mesh position={[0, 0.55, 0]}>
-        <sphereGeometry args={[0.26, 12, 10]} />
-        <meshStandardMaterial color={leaf} roughness={0.6} />
+        <sphereGeometry args={[0.22, 12, 10]} />
+        <meshStandardMaterial color="#1e3a2c" roughness={0.75} />
       </mesh>
-      <mesh position={[0.16, 0.78, 0.05]}>
-        <sphereGeometry args={[0.18, 10, 8]} />
-        <meshStandardMaterial color="#2fbf84" roughness={0.55} />
+      <mesh position={[0.16, 0.78, 0.04]}>
+        <sphereGeometry args={[0.16, 10, 8]} />
+        <meshStandardMaterial color="#2f5a40" roughness={0.7} />
       </mesh>
-      <mesh position={[-0.12, 0.86, -0.04]}>
-        <sphereGeometry args={[0.14, 10, 8]} />
-        <meshStandardMaterial color="#187a58" roughness={0.6} />
-      </mesh>
-      {variant % 3 === 0 ? (
-        <mesh position={[0.05, 1.02, 0.08]}>
-          <sphereGeometry args={[0.06, 8, 8]} />
-          <meshStandardMaterial color="#ff4fd8" emissive="#ff4fd8" emissiveIntensity={0.5} />
-        </mesh>
-      ) : null}
     </group>
   );
 }
 
-export function HoloTable({ texture }: { texture: OfficeTextures['strategy'] }) {
+export function MeetingRoom({ floorView, low }: { floorView: FloorView; low: boolean }) {
+  if (floorView === '1') return null;
+  return (
+    <group>
+      <mesh position={[TABLE.x, FY + 0.78, TABLE.z]} scale={[1.72, 1, 1]} castShadow={!low}>
+        <cylinderGeometry args={[1.05, 1.08, 0.08, 48]} />
+        <meshStandardMaterial color="#3a2618" roughness={0.48} metalness={0.16} />
+      </mesh>
+      <mesh position={[TABLE.x, FY + 0.83, TABLE.z]} rotation={[-Math.PI / 2, 0, 0]} scale={[1.72, 1, 1]}>
+        <ringGeometry args={[0.98, 1.04, 48]} />
+        <meshStandardMaterial color={GOLD} metalness={0.8} roughness={0.28} />
+      </mesh>
+      {TABLE_CHAIRS.map((chair) => (
+        <group key={`${chair.x}-${chair.z}`} position={[chair.x, chair.y, chair.z]} rotation={[0, chair.rot, 0]}>
+          <Chair low={low} />
+        </group>
+      ))}
+    </group>
+  );
+}
+
+export function Lounge({ floorView }: { floorView: FloorView }) {
+  if (floorView === '2') return null;
+  return (
+    <group position={[0.05, 0, 4.55]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} receiveShadow>
+        <circleGeometry args={[1.55, 32]} />
+        <meshStandardMaterial color="#3a2a22" roughness={0.85} />
+      </mesh>
+      <Sofa position={[-0.95, 0, 0.15]} rotation={Math.PI / 2} />
+      <Sofa position={[0.95, 0, -0.05]} rotation={-Math.PI / 2} />
+      <RoundedBox args={[0.9, 0.08, 0.55]} radius={0.03} position={[0, 0.32, 0.05]}>
+        <meshStandardMaterial color="#1a1c22" metalness={0.25} roughness={0.4} />
+      </RoundedBox>
+      <mesh position={[0, 0.37, 0.05]}>
+        <boxGeometry args={[0.86, 0.015, 0.5]} />
+        <meshStandardMaterial color={GOLD} metalness={0.75} roughness={0.3} />
+      </mesh>
+      <group position={[1.35, 0, 0.85]}>
+        <mesh position={[0, 0.7, 0]}>
+          <cylinderGeometry args={[0.02, 0.02, 1.4, 8]} />
+          <meshStandardMaterial color="#cfc6ba" metalness={0.6} roughness={0.35} />
+        </mesh>
+        <mesh position={[0, 1.35, 0]}>
+          <coneGeometry args={[0.22, 0.28, 16, 1, true]} />
+          <meshStandardMaterial color="#f0d7a0" emissive="#e2b85e" emissiveIntensity={0.45} side={2} />
+        </mesh>
+        <pointLight position={[0, 1.1, 0]} color="#f3e2bc" intensity={0.8} distance={3.5} />
+      </group>
+    </group>
+  );
+}
+
+function Sofa({ position, rotation }: { position: [number, number, number]; rotation: number }) {
+  return (
+    <group position={position} rotation={[0, rotation, 0]}>
+      <RoundedBox args={[1.35, 0.28, 0.55]} radius={0.06} position={[0, 0.32, 0]}>
+        <meshStandardMaterial color="#3a2418" roughness={0.7} />
+      </RoundedBox>
+      <RoundedBox args={[1.35, 0.42, 0.12]} radius={0.04} position={[0, 0.58, -0.22]}>
+        <meshStandardMaterial color="#2a1a12" roughness={0.72} />
+      </RoundedBox>
+    </group>
+  );
+}
+
+export function CommandGlobe({ floorView }: { floorView: FloorView }) {
   const rig = useRef<Group>(null);
+  const icons = useMemo(() => iconTextures(), []);
   useFrame((_, delta) => {
     if (rig.current) rig.current.rotation.y += delta * 0.28;
   });
+  if (floorView === '2') return null;
   return (
-    <group position={[TABLE.x, 0, TABLE.z]}>
+    <group position={[0.15, 0, 2.5]}>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
-        <ringGeometry args={[1.05, 1.14, 48]} />
-        <meshBasicMaterial color="#ff4ad8" transparent opacity={0.9} toneMapped={false} side={2} />
+        <ringGeometry args={[0.72, 0.8, 40]} />
+        <meshStandardMaterial color="#3d8bff" emissive="#1d4e86" emissiveIntensity={0.8} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.035, 0]}>
-        <ringGeometry args={[1.28, 1.34, 56]} />
-        <meshBasicMaterial color="#3de1ff" transparent opacity={0.8} toneMapped={false} side={2} />
-      </mesh>
-      <mesh position={[0, 0.58, 0]}>
-        <cylinderGeometry args={[1.15, 1.22, 0.1, 40]} />
-        <meshStandardMaterial color="#f7fbff" roughness={0.25} metalness={0.1} />
-      </mesh>
-      <mesh position={[0, 0.64, 0]}>
-        <cylinderGeometry args={[0.92, 0.92, 0.02, 36]} />
-        <meshStandardMaterial color="#12344a" emissive="#3de1ff" emissiveIntensity={0.55} />
-      </mesh>
-      <group position={[0, 1.85, -0.15]} rotation={[-0.12, 0, 0]}>
-        <mesh position={[0, 0, -0.04]}>
-          <planeGeometry args={[2.15, 1.28]} />
-          <meshBasicMaterial color="#7af4ff" transparent opacity={0.18} toneMapped={false} />
+      <group ref={rig} position={[0, 1.15, 0]}>
+        <mesh>
+          <sphereGeometry args={[0.48, 28, 20]} />
+          <meshStandardMaterial color="#071426" emissive="#1a6cff" emissiveIntensity={0.7} wireframe />
         </mesh>
         <mesh>
-          <planeGeometry args={[1.9, 1.12]} />
-          <meshBasicMaterial map={texture} transparent opacity={0.92} toneMapped={false} />
+          <sphereGeometry args={[0.34, 24, 16]} />
+          <meshStandardMaterial color="#0d2a4e" emissive="#3d8bff" emissiveIntensity={0.85} roughness={0.25} metalness={0.2} />
         </mesh>
+        {icons.map((map, index) => {
+          const angle = (index / icons.length) * Math.PI * 2;
+          return (
+            <mesh key={map.uuid} position={[Math.cos(angle) * 0.78, Math.sin(index) * 0.12, Math.sin(angle) * 0.78]}>
+              <planeGeometry args={[0.16, 0.16]} />
+              <meshBasicMaterial map={map} transparent toneMapped={false} />
+            </mesh>
+          );
+        })}
       </group>
-      <group ref={rig} position={[0, 1.35, 0.35]}>
-        <mesh position={[0, 0.15, 0]} rotation={[Math.PI, 0, 0]}>
-          <coneGeometry args={[0.28, 0.46, 20, 1, true]} />
-          <meshBasicMaterial color="#7af4ff" transparent opacity={0.45} side={2} toneMapped={false} />
-        </mesh>
-        <mesh>
-          <sphereGeometry args={[0.16, 14, 12]} />
-          <meshBasicMaterial color="#d9fbff" wireframe toneMapped={false} />
-        </mesh>
-      </group>
-      <pointLight position={[0, 1.5, 0]} color="#8ef6ff" intensity={4} distance={5} />
+      <pointLight position={[0, 1.2, 0]} color="#3d8bff" intensity={1.6} distance={4.2} />
     </group>
   );
+}
+
+export function ServerRacks({ floorView }: { floorView: FloorView }) {
+  if (floorView === '2') return null;
+  return (
+    <group position={[7.55, 0, 3.15]}>
+      {[0, 0.55].map((z) => (
+        <group key={z} position={[0, 0, z]}>
+          <RoundedBox args={[0.42, 1.45, 0.38]} radius={0.02} position={[0, 0.78, 0]}>
+            <meshStandardMaterial color="#14161c" metalness={0.45} roughness={0.38} />
+          </RoundedBox>
+          {[0.35, 0.55, 0.75, 0.95, 1.15].map((y, index) => (
+            <mesh key={y} position={[0.22, y, 0]}>
+              <boxGeometry args={[0.015, 0.05, 0.22]} />
+              <meshStandardMaterial
+                color={index % 2 === 0 ? '#3d8bff' : GOLD}
+                emissive={index % 2 === 0 ? '#1d4e86' : '#8a6428'}
+                emissiveIntensity={0.5}
+              />
+            </mesh>
+          ))}
+        </group>
+      ))}
+    </group>
+  );
+}
+
+function iconTextures(): THREE.Texture[] {
+  return ['圖', '人', '廣', '齒', '表', '鏈'].map((glyph) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('無法建立圖示');
+    ctx.clearRect(0, 0, 128, 128);
+    ctx.strokeStyle = '#9fd0ff';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(16, 16, 96, 96);
+    ctx.fillStyle = '#d7ecff';
+    ctx.font = '700 54px "Droid Sans Fallback", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(glyph, 64, 68);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.needsUpdate = true;
+    return texture;
+  });
+}
+
+function visibleY(y: number, floorView: FloorView): boolean {
+  if (floorView === 'all') return true;
+  return floorView === '2' ? y > 1 : y < 1;
 }

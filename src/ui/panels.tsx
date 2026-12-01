@@ -4,6 +4,7 @@ import { parseImport, serializeState } from '../domain/validate';
 import { IMPORT_SECTIONS, type ImportSection } from '../domain/importApply';
 import { BackendActions, ExternalWorkbench } from './externalFlow';
 import { KB_CATEGORIES, type AppState } from '../types';
+import { DECK, LAYOUT } from '../scene/layout';
 import { useStore } from '../state/store';
 import { readCorrupt, STORAGE_KEY } from '../storage/repository';
 import {
@@ -18,6 +19,10 @@ import {
   type MeetingOutput,
 } from '../types';
 import { downloadText, fileStamp } from '../utils/download';
+
+function seatFloor(id: string): 1 | 2 {
+  return (LAYOUT[id]?.desk.y ?? 0) >= DECK.topY - 0.01 ? 2 : 1;
+}
 
 export function Drawer() {
   const store = useStore();
@@ -98,7 +103,7 @@ function GroupList({ title, ids }: { title: string; ids: string[] }) {
                     {member.name} · {member.title}
                   </b>
                   <small>
-                    {member.floor}F {member.zone} · {gathered ? '會議中' : statusLabel(member.status)}
+                    {seatFloor(member.id)}F {member.zone} · {gathered ? '會議中' : statusLabel(member.status)}
                   </small>
                 </span>
               </button>
@@ -151,7 +156,7 @@ function MemberDetail({ id }: { id: string }) {
       <h2 style={{ color: member.accent }}>{member.name}</h2>
       <p>{member.title}</p>
       <p className="muted">
-        {member.floor}F · {member.zone}
+        {seatFloor(member.id)}F · {member.zone}
       </p>
       <label className="field">
         <span>分組</span>

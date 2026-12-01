@@ -4,7 +4,7 @@ import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import type { Group } from 'three';
 import { groupLabel, statusLabel, type Member } from '../types';
-import { CEO_SEAT, LAYOUT, MEETING_SLOTS, type Waypoint } from './layout';
+import { CEO_SEAT, LAYOUT, MEETING_SLOTS, type FloorView, type Waypoint } from './layout';
 
 const SKIN: Record<string, string> = {
   atlas: '#e7b899',
@@ -33,25 +33,30 @@ const HAIR: Record<string, string> = {
 export function Avatars({
   members,
   gathering,
+  floorView,
   onSelectMember,
   onSelectCeo,
 }: {
   members: Member[];
   gathering: Set<string> | null;
+  floorView: FloorView;
   onSelectMember: (id: string) => void;
   onSelectCeo: () => void;
 }) {
   return (
     <group>
-      {members.map((member) => (
-        <MemberAvatar
-          key={member.id}
-          member={member}
-          gathered={!!gathering?.has(member.id)}
-          onSelect={() => onSelectMember(member.id)}
-        />
-      ))}
-      <CeoAvatar onSelect={onSelectCeo} />
+      {members.map((member) =>
+        onLevel(LAYOUT[member.id]?.desk.y ?? 0, floorView) ? (
+          <MemberAvatar
+            key={member.id}
+            member={member}
+            gathered={!!gathering?.has(member.id)}
+            onSelect={() => onSelectMember(member.id)}
+          />
+        ) : null,
+      )}
+      {onLevel(CEO_SEAT.y, floorView) ? <CeoAvatar onSelect={onSelectCeo} /> : null}
+      {onLevel(CEO_SEAT.y, floorView) ? (
       <group position={[CEO_SEAT.x, CEO_SEAT.y, CEO_SEAT.z]} rotation={[0, CEO_SEAT.rot, 0]}>
         <Html position={[0, 1.7, 0]} center distanceFactor={24} zIndexRange={[8, 0]} pointerEvents="none">
           <button type="button" className="nameplate" style={{ ['--accent' as string]: '#d6e6ff', pointerEvents: 'auto' }} onClick={onSelectCeo} onPointerDown={(event) => event.stopPropagation()}>
@@ -64,8 +69,14 @@ export function Avatars({
           </button>
         </Html>
       </group>
+      ) : null}
     </group>
   );
+}
+
+function onLevel(y: number, floorView: FloorView): boolean {
+  if (floorView === 'all') return true;
+  return (y > 1 ? '2' : '1') === floorView;
 }
 
 function MemberAvatar({

@@ -19,120 +19,129 @@ export interface MemberLayout {
   delay: number;
 }
 
-/** Compact diorama. 2F is only the back mezzanine. */
+export type FloorView = 'all' | '1' | '2';
+
+export interface CameraShot {
+  pos: [number, number, number];
+  target: [number, number, number];
+}
+
+/** Two-storey cutaway. 2F is the decision floor; 1F runs to the front entrance. */
 export const DECK = {
-  topY: 2.82,
+  topY: 3.2,
   thickness: 0.14,
-  x0: -5.85,
-  x1: 5.85,
-  z0: -4.85,
-  z1: -1.55,
+  x0: -8.3,
+  x1: 8.3,
+  z0: -6.25,
+  z1: 1.35,
 };
 
 export const GROUND = {
   topY: 0,
-  x0: -7.15,
-  x1: 7.15,
-  z0: -5.35,
-  z1: 4.35,
+  x0: -8.3,
+  x1: 8.3,
+  z0: -6.25,
+  z1: 6.45,
 };
 
 export const STAIRS = {
-  leftX: -6.15,
-  rightX: 6.15,
-  topZ: -1.35,
-  bottomZ: 3.35,
+  x: -2.55,
+  topZ: 0.15,
+  bottomZ: 2.45,
   topY: DECK.topY,
   bottomY: 0,
-  steps: 8,
-  width: 1.7,
+  steps: 12,
+  width: 1.5,
 };
 
-export const TABLE = { x: 0, z: 0.72 };
+export const TABLE = { x: 0.2, y: DECK.topY, z: -2.05 };
 
-export const CEO_SEAT: Seat = { x: 0.15, y: 0, z: 3.05, rot: Math.PI };
+export const SHOTS: Record<string, CameraShot> = {
+  full: { pos: [16.4, 13.6, 17.2], target: [0, 2.2, 0.15] },
+  f1: { pos: [12.8, 7.2, 12.6], target: [0, 0.7, 1.5] },
+  f2: { pos: [12.6, 10.2, 10.8], target: [0, 4.2, -1.5] },
+  meeting: { pos: [5.6, 7.6, 4.4], target: [0.2, 4.05, -2.05] },
+  holo: { pos: [6.2, 4.6, 8.4], target: [0.15, 1.15, 2.55] },
+  lounge: { pos: [5.4, 4.2, 9.2], target: [0, 0.55, 4.55] },
+  ceo: { pos: [0.8, 7.2, 3.2], target: [-5.5, 4.25, -2.8] },
+  finance: { pos: [9.2, 7.4, 2.8], target: [5.7, 4.25, -2.8] },
+  ace: { pos: [-1.6, 4.4, 1.6], target: [-6.3, 1.2, -3.2] },
+  muse: { pos: [-1.4, 3.6, 6.2], target: [-6.2, 1.05, 2.1] },
+  nova: { pos: [2.2, 4.4, 1.4], target: [6.2, 1.2, -3.2] },
+  byte: { pos: [2.4, 3.6, 6.4], target: [6.2, 1.05, 2.3] },
+};
+
+const FY = DECK.topY;
 
 function round(n: number): number {
   return Math.round(n * 1000) / 1000;
 }
 
 function slot(deg: number): Seat {
-  const radius = 1.72;
   const rad = (deg * Math.PI) / 180;
-  const x = TABLE.x + Math.cos(rad) * radius;
-  const z = TABLE.z + Math.sin(rad) * radius;
-  return { x: round(x), y: 0, z: round(z), rot: Math.atan2(TABLE.x - x, TABLE.z - z) };
+  const x = TABLE.x + Math.cos(rad) * 1.85;
+  const z = TABLE.z + Math.sin(rad) * 1.05;
+  return { x: round(x), y: FY, z: round(z), rot: Math.atan2(TABLE.x - x, TABLE.z - z) };
 }
 
 export const MEETING_SLOTS: Record<string, Seat> = {
-  hunter: slot(108),
-  muse: slot(150),
-  atlas: slot(198),
-  morgan: slot(236),
-  ace: slot(270),
-  nova: slot(312),
-  zero: slot(348),
-  byte: slot(28),
+  hunter: slot(125),
+  muse: slot(165),
+  atlas: slot(205),
+  morgan: slot(245),
+  ace: slot(285),
+  nova: slot(325),
+  zero: slot(5),
+  byte: slot(45),
 };
 
-const Y2 = DECK.topY;
+export const CEO_TABLE_CHAIR = slot(85);
+
+export const TABLE_CHAIRS: Seat[] = [...Object.values(MEETING_SLOTS), CEO_TABLE_CHAIR];
+
+const stairUp: Waypoint[] = [
+  { x: STAIRS.x, y: 0, z: STAIRS.bottomZ },
+  { x: STAIRS.x, y: 1.07, z: 1.68 },
+  { x: STAIRS.x, y: 2.13, z: 0.92 },
+  { x: STAIRS.x, y: FY, z: STAIRS.topZ },
+  { x: TABLE.x, y: FY, z: -0.65 },
+];
+
+function from1F(desk: Seat): Waypoint[] {
+  return [{ x: desk.x * 0.35, y: 0, z: desk.z }, { x: -1.15, y: 0, z: 2.15 }, ...stairUp];
+}
+
+function from2F(desk: Seat): Waypoint[] {
+  return [
+    { x: desk.x, y: FY, z: 0.55 },
+    { x: TABLE.x, y: FY, z: -0.6 },
+  ];
+}
+
+export const CEO_SEAT: Seat = { x: -5.55, y: FY, z: -4.15, rot: Math.PI };
 
 export const LAYOUT: Record<string, MemberLayout> = {
-  morgan: {
-    desk: { x: -2.55, y: Y2, z: -3.55, rot: Math.PI },
-    descend: [
-      { x: -2.55, y: Y2, z: -2.05 },
-      { x: STAIRS.leftX, y: Y2, z: -1.7 },
-      { x: STAIRS.leftX, y: Y2, z: -1.2 },
-      { x: STAIRS.leftX, y: 1.35, z: 1.05 },
-      { x: STAIRS.leftX, y: 0, z: STAIRS.bottomZ },
-    ],
-    delay: 0,
-  },
-  ace: {
-    desk: { x: 0.15, y: Y2, z: -3.55, rot: Math.PI },
-    descend: [
-      { x: 0.15, y: Y2, z: -2.05 },
-      { x: STAIRS.rightX, y: Y2, z: -1.7 },
-      { x: STAIRS.rightX, y: Y2, z: -1.2 },
-      { x: STAIRS.rightX, y: 1.35, z: 1.05 },
-      { x: STAIRS.rightX, y: 0, z: STAIRS.bottomZ },
-    ],
-    delay: 0.35,
-  },
-  nova: {
-    desk: { x: 2.7, y: Y2, z: -3.55, rot: Math.PI },
-    descend: [
-      { x: 2.7, y: Y2, z: -2.05 },
-      { x: STAIRS.rightX, y: Y2, z: -1.85 },
-      { x: STAIRS.rightX, y: Y2, z: -1.05 },
-      { x: STAIRS.rightX, y: 1.2, z: 1.45 },
-      { x: STAIRS.rightX, y: 0, z: STAIRS.bottomZ + 0.25 },
-    ],
-    delay: 0.9,
-  },
-  atlas: { desk: { x: -4.55, y: 0, z: 0.15, rot: -Math.PI / 2 }, descend: [], delay: 0.1 },
-  zero: { desk: { x: 4.65, y: 0, z: 0.25, rot: Math.PI / 2 }, descend: [], delay: 0.2 },
-  muse: { desk: { x: -3.85, y: 0, z: 2.45, rot: Math.PI }, descend: [], delay: 0.16 },
-  byte: { desk: { x: 4.05, y: 0, z: 2.35, rot: 2.4 }, descend: [], delay: 0.24 },
-  hunter: { desk: { x: -1.85, y: 0, z: 3.25, rot: Math.PI }, descend: [], delay: 0.06 },
+  atlas: { desk: { x: -6.85, y: FY, z: -2.2, rot: 0.85 }, descend: from2F({ x: -6.85, y: FY, z: -2.2, rot: 0 }), delay: 0.08 },
+  hunter: { desk: { x: -4.15, y: FY, z: -2.05, rot: -0.7 }, descend: from2F({ x: -4.15, y: FY, z: -2.05, rot: 0 }), delay: 0.16 },
+  morgan: { desk: { x: 4.55, y: FY, z: -4.05, rot: Math.PI }, descend: from2F({ x: 4.55, y: FY, z: -4.05, rot: 0 }), delay: 0.05 },
+  zero: { desk: { x: 6.75, y: FY, z: -1.75, rot: Math.PI / 2 }, descend: from2F({ x: 6.75, y: FY, z: -1.75, rot: 0 }), delay: 0.2 },
+  ace: { desk: { x: -6.35, y: 0, z: -3.55, rot: Math.PI }, descend: from1F({ x: -6.35, y: 0, z: -3.55, rot: 0 }), delay: 0.28 },
+  muse: { desk: { x: -6.35, y: 0, z: 2.15, rot: -Math.PI / 2 }, descend: from1F({ x: -6.35, y: 0, z: 2.15, rot: 0 }), delay: 0.34 },
+  nova: { desk: { x: 6.25, y: 0, z: -3.45, rot: Math.PI / 2 }, descend: from1F({ x: 6.25, y: 0, z: -3.45, rot: 0 }), delay: 0.4 },
+  byte: { desk: { x: 6.25, y: 0, z: 2.25, rot: Math.PI / 2 }, descend: from1F({ x: 6.25, y: 0, z: 2.25, rot: 0 }), delay: 0.46 },
 };
 
 export const PLANTS: { x: number; y: number; z: number; scale: number }[] = [
-  { x: -6.55, y: 0, z: 3.85, scale: 1.15 },
-  { x: 6.55, y: 0, z: 3.75, scale: 1.2 },
-  { x: -6.7, y: 0, z: 0.4, scale: 1 },
-  { x: 6.65, y: 0, z: 0.55, scale: 0.95 },
-  { x: -6.4, y: 0, z: -2.4, scale: 0.9 },
-  { x: 6.45, y: 0, z: -2.2, scale: 0.9 },
-  { x: -2.2, y: 0, z: 3.9, scale: 0.75 },
-  { x: 2.15, y: 0, z: 3.85, scale: 0.72 },
-  { x: -5.2, y: Y2, z: -2.15, scale: 0.62 },
-  { x: 5.15, y: Y2, z: -2.05, scale: 0.62 },
-  { x: -1.15, y: Y2, z: -1.75, scale: 0.5 },
-  { x: 1.35, y: Y2, z: -1.75, scale: 0.5 },
-  { x: -4.9, y: 0, z: -1.15, scale: 0.7 },
-  { x: 5.05, y: 0, z: -1.05, scale: 0.68 },
+  { x: -7.5, y: 0, z: 5.4, scale: 1.15 },
+  { x: 7.45, y: 0, z: 5.35, scale: 1.1 },
+  { x: -1.7, y: 0, z: 5.15, scale: 0.85 },
+  { x: 1.75, y: 0, z: 5.2, scale: 0.9 },
+  { x: -7.6, y: 0, z: -0.2, scale: 0.8 },
+  { x: 7.55, y: 0, z: -0.15, scale: 0.8 },
+  { x: -7.4, y: FY, z: -5.2, scale: 0.7 },
+  { x: 7.35, y: FY, z: -5.15, scale: 0.68 },
+  { x: -1.15, y: FY, z: 0.85, scale: 0.62 },
+  { x: 1.7, y: FY, z: 0.8, scale: 0.62 },
 ];
 
 for (const member of MEMBER_SEEDS) {

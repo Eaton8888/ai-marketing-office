@@ -1,12 +1,13 @@
-import { useEffect, useMemo } from 'react';
-import { useThree } from '@react-three/fiber';
-import { ContactShadows, OrbitControls } from '@react-three/drei';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { OrbitControls } from '@react-three/drei';
 import { Bloom, EffectComposer } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import type { Member } from '../types';
 import { Architecture } from './Architecture';
 import { Avatars } from './Avatars';
-import { Desks, HoloTable, Plants, Screens } from './Furniture';
+import { CommandGlobe, Desks, Lounge, MeetingRoom, Plants, Screens, ServerRacks } from './Furniture';
+import { SHOTS, type FloorView } from './layout';
 import { createOfficeTextures } from './textures';
 
 export function OfficeScene({
@@ -25,39 +26,49 @@ export function OfficeScene({
   const textures = useMemo(() => createOfficeTextures(), []);
   useEffect(() => () => textures.dispose(), [textures]);
   const gathering = useMemo(() => (gatheringIds ? new Set(gatheringIds) : null), [gatheringIds]);
+  const [floorView, setFloorView] = useState<FloorView>('all');
 
   return (
     <>
       <Backdrop />
-      <hemisphereLight args={['#f7f4ff', '#d5d0ea', 1.05]} />
-      <ambientLight intensity={0.35} />
+      <hemisphereLight args={['#f4efe4', '#1a1d24', 0.55]} />
+      <ambientLight intensity={0.28} color="#f3ead8" />
       <directionalLight
-        position={[6, 14, 8]}
-        intensity={1.65}
+        position={[8, 16, 10]}
+        intensity={1.35}
+        color="#fff4e2"
         castShadow={!low}
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
         shadow-camera-near={2}
-        shadow-camera-far={42}
-        shadow-camera-left={-16}
-        shadow-camera-right={16}
-        shadow-camera-top={16}
-        shadow-camera-bottom={-16}
-        shadow-bias={-0.00035}
+        shadow-camera-far={48}
+        shadow-camera-left={-18}
+        shadow-camera-right={18}
+        shadow-camera-top={18}
+        shadow-camera-bottom={-18}
+        shadow-bias={-0.0004}
       />
-      <pointLight position={[-8, 5.5, 1]} color="#ff4ad8" intensity={9} distance={18} />
-      <pointLight position={[8, 6, 2]} color="#3de1ff" intensity={11} distance={20} />
-      <Architecture textures={textures} low={low} />
-      <Screens textures={textures} />
-      <Desks textures={textures} low={low} />
-      <Plants />
-      <HoloTable texture={textures.strategy} />
-      <Avatars members={members} gathering={gathering} onSelectMember={onSelectMember} onSelectCeo={onSelectCeo} />
-      {!low ? <ContactShadows position={[0, -1.35, -0.4]} opacity={0.28} scale={24} blur={2.4} far={5} /> : null}
-      <CameraRig />
+      <pointLight position={[-4, 6.2, -2]} color="#f0d7a0" intensity={3.5} distance={12} />
+      <pointLight position={[4, 2.4, 3]} color="#3d8bff" intensity={1.2} distance={8} />
+      <Architecture textures={textures} low={low} floorView={floorView} />
+      <Screens textures={textures} floorView={floorView} />
+      <Desks textures={textures} low={low} floorView={floorView} />
+      <Plants floorView={floorView} />
+      <MeetingRoom floorView={floorView} low={low} />
+      <Lounge floorView={floorView} />
+      <CommandGlobe floorView={floorView} />
+      <ServerRacks floorView={floorView} />
+      <Avatars
+        members={members}
+        gathering={gathering}
+        floorView={floorView}
+        onSelectMember={onSelectMember}
+        onSelectCeo={onSelectCeo}
+      />
+      <CameraRig onFloor={setFloorView} />
       {!low ? (
         <EffectComposer multisampling={0} enableNormalPass={false}>
-          <Bloom intensity={0.72} luminanceThreshold={0.72} mipmapBlur radius={0.5} />
+          <Bloom intensity={0.22} luminanceThreshold={0.86} mipmapBlur radius={0.35} />
         </EffectComposer>
       ) : null}
     </>
@@ -74,16 +85,10 @@ function Backdrop() {
         fragmentShader: `
           varying vec3 vPos;
           void main() {
-            float h = clamp(vPos.y / 26.0 + 0.45, 0.0, 1.0);
-            vec3 top = vec3(0.80, 0.76, 0.96);
-            vec3 mid = vec3(0.63, 0.58, 0.88);
-            vec3 bot = vec3(0.47, 0.43, 0.74);
-            vec3 col = mix(bot, mix(mid, top, smoothstep(0.0, 1.0, h)), 0.85 + h * 0.15);
-            float streak = smoothstep(0.965, 1.0, sin(vPos.x * 1.55 + vPos.z * 0.35));
-            float streak2 = smoothstep(0.972, 1.0, sin(vPos.x * 0.72 - 1.4));
-            col += vec3(0.55, 0.9, 1.0) * streak * 0.45;
-            col += vec3(1.0, 0.45, 0.9) * streak2 * 0.32;
-            gl_FragColor = vec4(col, 1.0);
+            float h = clamp(vPos.y / 28.0 + 0.35, 0.0, 1.0);
+            vec3 top = vec3(0.03, 0.04, 0.07);
+            vec3 bot = vec3(0.05, 0.06, 0.09);
+            gl_FragColor = vec4(mix(bot, top, h), 1.0);
           }
         `,
       }),
@@ -92,33 +97,68 @@ function Backdrop() {
   useEffect(() => () => material.dispose(), [material]);
   return (
     <mesh>
-      <sphereGeometry args={[34, 28, 18]} />
+      <sphereGeometry args={[40, 24, 16]} />
       <primitive object={material} attach="material" />
     </mesh>
   );
 }
 
-function CameraRig() {
-  const controls = useThree((state) => state.controls) as { saveState?: () => void; reset?: () => void } | null;
+function CameraRig({ onFloor }: { onFloor: (floor: FloorView) => void }) {
+  const camera = useThree((state) => state.camera);
+  const controls = useThree((state) => state.controls) as { target: THREE.Vector3; update: () => void } | null;
+  const goalPos = useRef(new THREE.Vector3(...SHOTS.full.pos));
+  const goalTarget = useRef(new THREE.Vector3(...SHOTS.full.target));
+  const moving = useRef(false);
+
   useEffect(() => {
-    controls?.saveState?.();
-    const onReset = () => controls?.reset?.();
+    const apply = (id: string) => {
+      const shot = SHOTS[id];
+      if (!shot) return;
+      goalPos.current.set(...shot.pos);
+      goalTarget.current.set(...shot.target);
+      moving.current = true;
+    };
+    const onFocus = (event: Event) => apply((event as CustomEvent<string>).detail);
+    const onView = (event: Event) => {
+      const detail = (event as CustomEvent<string>).detail;
+      const floor: FloorView = detail === '1' || detail === '2' ? detail : 'all';
+      onFloor(floor);
+      apply(floor === '1' ? 'f1' : floor === '2' ? 'f2' : 'full');
+    };
+    const onReset = () => {
+      onFloor('all');
+      apply('full');
+    };
+    window.addEventListener('amo-focus', onFocus);
+    window.addEventListener('amo-floor', onView);
     window.addEventListener('amo-reset-camera', onReset);
-    return () => window.removeEventListener('amo-reset-camera', onReset);
-  }, [controls]);
+    return () => {
+      window.removeEventListener('amo-focus', onFocus);
+      window.removeEventListener('amo-floor', onView);
+      window.removeEventListener('amo-reset-camera', onReset);
+    };
+  }, [onFloor]);
+
+  useFrame((_, delta) => {
+    if (!moving.current || !controls) return;
+    const alpha = 1 - Math.pow(0.0015, delta);
+    camera.position.lerp(goalPos.current, alpha);
+    controls.target.lerp(goalTarget.current, alpha);
+    controls.update();
+    if (camera.position.distanceTo(goalPos.current) < 0.08) moving.current = false;
+  });
+
   return (
     <OrbitControls
       makeDefault
       enablePan={false}
       enableDamping
       dampingFactor={0.08}
-      minPolarAngle={0.86}
-      maxPolarAngle={1.18}
-      minAzimuthAngle={-0.4}
-      maxAzimuthAngle={0.95}
-      minDistance={16}
-      maxDistance={32}
-      target={[0, 1.15, -0.35]}
+      minPolarAngle={0.28}
+      maxPolarAngle={1.32}
+      minDistance={6}
+      maxDistance={36}
+      target={SHOTS.full.target}
     />
   );
 }

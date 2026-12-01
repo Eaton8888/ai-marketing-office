@@ -9,6 +9,6 @@ describe('layout', () => {
       expect(MEETING_SLOTS[member.id]).toBeTruthy();
       expect(LAYOUT[member.id]?.desk.y).toBe(member.floor === 2 ? DECK.topY : 0);
     }
-    expect(CEO_SEAT.y).toBe(0);
+    expect(CEO_SEAT.y).toBe(DECK.topY);
   });
 });

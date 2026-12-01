@@ -26,13 +26,14 @@ export function App() {
             key={low ? 'low' : 'high'}
             shadows={!low}
             dpr={low ? [1, 1] : [1, 1.5]}
-            camera={{ position: [11.6, 10.8, 13.6], fov: 34, near: 0.1, far: 90 }}
+            camera={{ position: [16.4, 13.6, 17.2], fov: 32, near: 0.1, far: 120 }}
             gl={{ antialias: !low, powerPreference: 'high-performance' }}
             onCreated={({ gl, camera }) => {
               gl.toneMapping = THREE.ACESFilmicToneMapping;
-              gl.toneMappingExposure = 1.12;
+              gl.toneMappingExposure = 1.05;
+              gl.outputColorSpace = THREE.SRGBColorSpace;
               gl.shadowMap.type = THREE.PCFSoftShadowMap;
-              camera.lookAt(0, 1.15, -0.35);
+              camera.lookAt(0, 2.2, 0.15);
             }}
           >
             <OfficeScene
