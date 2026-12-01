@@ -17,7 +17,7 @@
 | localStorage、匯出匯入、後端 / Sheets 介面存根 | 完成 |
 | 設定頁的額度欄位僅保存，標示第二階段生效 | 完成 |
 | 公開倉庫沒有公司內部數字 | 完成 |
-| GitHub Actions 部署 Pages | 工作流程已提交；網站是否上線以 Actions 與倉庫 Pages 設定為準 |
+| GitHub Actions 部署 Pages | 建置與測試已通過。部署失敗：Pages 尚未啟用，而此環境沒有權限打開它（建立 Pages 回 HTTP 403） |
 
 ## 已知限制
 

@@ -45,8 +45,12 @@
 - 思考中 / 離線只是顯示，不會改變路由，也不會呼叫模型。
 - 會議狀態不能改成「已完成」。匯入若寫了別的狀態會被拒絕，避免把人工內容偽裝成 AI 結果。
 
+## Pages
+
+2026-12-01 的 Actions 建置與測試已通過。部署沒有成功：`actions/deploy-pages` 回 HTTP 404，訊息是 GitHub Pages 尚未啟用，並指向 <https://github.com/Eaton8888/ai-marketing-office/settings/pages>。用此環境的 GitHub 整合建立 Pages 時得到 HTTP 403 `Resource not accessible by integration`，所以無法代為打開。請到該設定頁把 Source 選成 GitHub Actions，然後重跑「Deploy GitHub Pages」。在那之前，<https://eaton8888.github.io/ai-marketing-office/> 不會是這個版本。
+
 ## 下一步
 
-1. 確認 GitHub Pages 的 Source 是 GitHub Actions，並看 Actions 是否綠燈。
+1. 到倉庫 Settings → Pages，把 Source 設成 GitHub Actions，並重跑失敗的部署。
 2. 使用者在自己的瀏覽器匯入私人 JSON，不要把該檔提交進這個公開倉庫。
 3. 做第二階段時，貼上 `docs/NEXT_PHASE_PROMPT.md`。先做後端持有金鑰的 `ModelProvider`，再把會議送出接到那個後端。失敗時要留錯誤，不要改寫成假結論。
