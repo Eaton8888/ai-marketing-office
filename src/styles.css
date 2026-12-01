@@ -152,7 +152,14 @@ a { color: var(--cyan); }
   max-height: 46vh;
   overflow: auto;
 }
-.dock.collapsed { max-height: none; }
+.dock.collapsed {
+  max-height: none;
+  width: min(280px, calc(100% - 24px));
+  padding: 6px 10px;
+  left: auto;
+  right: 12px;
+  transform: none;
+}
 .banner {
   margin: 0;
   padding: 8px 10px;
@@ -199,19 +206,21 @@ code { color: var(--cyan); }
   pointer-events: auto;
   display: grid;
   gap: 1px;
-  min-width: 96px;
-  max-width: 168px;
-  padding: 4px 8px 5px;
-  border-radius: 8px;
+  min-width: 0;
+  max-width: 108px;
+  padding: 2px 6px 3px;
+  border-radius: 7px;
   border: 1px solid var(--accent, var(--cyan));
-  background: rgba(6, 12, 28, 0.82);
+  background: rgba(6, 12, 28, 0.78);
   color: white;
   text-align: left;
-  box-shadow: 0 0 12px color-mix(in srgb, var(--accent, #3de1ff) 50%, transparent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent, #3de1ff) 45%, transparent);
 }
-.nameplate-row { display: flex; gap: 4px; align-items: center; }
-.nameplate b { font-size: 13px; }
+.nameplate-row { display: flex; gap: 3px; align-items: center; }
+.nameplate b { font-size: 11px; }
 .nameplate small, .nameplate em { font-style: normal; color: #d5e6f5; font-size: 10px; }
+.nameplate .name-detail { display: none; }
+.nameplate:hover .name-detail, .nameplate:focus-visible .name-detail { display: block; }
 .nameplate em { border: 1px solid var(--accent, var(--cyan)); border-radius: 99px; padding: 0 4px; }
 .dot { width: 7px; height: 7px; border-radius: 99px; background: var(--ok); display: inline-block; }
 .nameplate.offline .dot { background: #8b93a7; }

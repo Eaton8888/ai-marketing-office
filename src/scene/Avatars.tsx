@@ -6,6 +6,18 @@ import type { Group } from 'three';
 import { groupLabel, statusLabel, type Member } from '../types';
 import { CEO_SEAT, LAYOUT, MEETING_SLOTS, type Waypoint } from './layout';
 
+const SKIN: Record<string, string> = {
+  atlas: '#e7b899',
+  ace: '#c68662',
+  muse: '#f0c3a4',
+  nova: '#d9a07c',
+  zero: '#efc7ab',
+  morgan: '#c17b62',
+  byte: '#f3d0b4',
+  hunter: '#b97855',
+  ceo: '#e4b08c',
+};
+
 const HAIR: Record<string, string> = {
   atlas: '#241c18',
   ace: '#1b1e2a',
@@ -41,7 +53,7 @@ export function Avatars({
       ))}
       <CeoAvatar onSelect={onSelectCeo} />
       <group position={[CEO_SEAT.x, CEO_SEAT.y, CEO_SEAT.z]} rotation={[0, CEO_SEAT.rot, 0]}>
-        <Html position={[0, 1.95, 0]} center distanceFactor={15} zIndexRange={[8, 0]} pointerEvents="none">
+        <Html position={[0, 1.7, 0]} center distanceFactor={24} zIndexRange={[8, 0]} pointerEvents="none">
           <button type="button" className="nameplate" style={{ ['--accent' as string]: '#d6e6ff', pointerEvents: 'auto' }} onClick={onSelectCeo} onPointerDown={(event) => event.stopPropagation()}>
             <span className="nameplate-row">
               <i className="dot" style={{ background: '#d6e6ff' }} />
@@ -143,7 +155,7 @@ function MemberAvatar({
           <meshBasicMaterial color={member.accent} transparent opacity={member.group === 'core' ? 0.9 : 0.45} toneMapped={false} />
         </mesh>
       </group>
-      <Html position={[0, 1.95, 0]} center distanceFactor={15} zIndexRange={[8, 0]} pointerEvents="none">
+      <Html position={[0.1, 1.7, 0]} center distanceFactor={24} zIndexRange={[8, 0]} pointerEvents="none">
         <button
           type="button"
           className={`nameplate ${shown}`}
@@ -159,8 +171,8 @@ function MemberAvatar({
             <b>{member.name}</b>
             <em>{groupLabel(member.group, true)}</em>
           </span>
-          <small>{member.title}</small>
-          <small className="status-line">{statusLabel(shown)}</small>
+          <small className="name-detail">{member.title}</small>
+          <small className="name-detail">{statusLabel(shown)}</small>
         </button>
       </Html>
     </group>
@@ -186,7 +198,7 @@ const AvatarBody = forwardRef<AvatarHandle, { id: string; accent: string; phase:
     useImperativeHandle(ref, () => ({
       apply(sitAmount, moving, time, talking) {
         if (!hip.current || !torso.current || !head.current || !armL.current || !armR.current || !legL.current || !legR.current || !shinL.current || !shinR.current) return;
-        hip.current.position.y = THREE.MathUtils.lerp(0.98, 0.64, sitAmount);
+        hip.current.position.y = THREE.MathUtils.lerp(1.02, 0.68, sitAmount);
         const swing = moving ? Math.sin(time * 8 + phase) * 0.45 : 0;
         const upper = THREE.MathUtils.lerp(-0.12, -1.25, sitAmount);
         legL.current.rotation.x = upper + swing;
@@ -206,64 +218,72 @@ const AvatarBody = forwardRef<AvatarHandle, { id: string; accent: string; phase:
 
     const hair = HAIR[id] ?? '#222';
     return (
-      <group ref={hip} position={[0, 0.64, 0]}>
-        <group ref={legL} position={[-0.12, 0, 0]}>
-          <mesh position={[0, -0.22, 0]} castShadow>
-            <capsuleGeometry args={[0.07, 0.28, 4, 8]} />
-            <meshStandardMaterial color="#243044" />
+      <group ref={hip} position={[0, 0.68, 0]}>
+        <group ref={legL} position={[-0.11, 0, 0]}>
+          <mesh position={[0, -0.24, 0]} castShadow>
+            <capsuleGeometry args={[0.055, 0.32, 4, 8]} />
+            <meshStandardMaterial color="#2a3144" />
           </mesh>
-          <group ref={shinL} position={[0, -0.42, 0]}>
-            <mesh position={[0, -0.18, 0]}>
-              <capsuleGeometry args={[0.06, 0.24, 4, 8]} />
-              <meshStandardMaterial color="#243044" />
+          <group ref={shinL} position={[0, -0.46, 0]}>
+            <mesh position={[0, -0.2, 0]}>
+              <capsuleGeometry args={[0.048, 0.28, 4, 8]} />
+              <meshStandardMaterial color="#2a3144" />
             </mesh>
-            <mesh position={[0, -0.34, 0.04]}>
-              <boxGeometry args={[0.1, 0.06, 0.16]} />
-              <meshStandardMaterial color="#151a24" />
+            <mesh position={[0, -0.38, 0.05]}>
+              <boxGeometry args={[0.09, 0.05, 0.16]} />
+              <meshStandardMaterial color="#1b212e" />
             </mesh>
           </group>
         </group>
-        <group ref={legR} position={[0.12, 0, 0]}>
-          <mesh position={[0, -0.22, 0]} castShadow>
-            <capsuleGeometry args={[0.07, 0.28, 4, 8]} />
-            <meshStandardMaterial color="#243044" />
+        <group ref={legR} position={[0.11, 0, 0]}>
+          <mesh position={[0, -0.24, 0]} castShadow>
+            <capsuleGeometry args={[0.055, 0.32, 4, 8]} />
+            <meshStandardMaterial color="#2a3144" />
           </mesh>
-          <group ref={shinR} position={[0, -0.42, 0]}>
-            <mesh position={[0, -0.18, 0]}>
-              <capsuleGeometry args={[0.06, 0.24, 4, 8]} />
-              <meshStandardMaterial color="#243044" />
+          <group ref={shinR} position={[0, -0.46, 0]}>
+            <mesh position={[0, -0.2, 0]}>
+              <capsuleGeometry args={[0.048, 0.28, 4, 8]} />
+              <meshStandardMaterial color="#2a3144" />
             </mesh>
-            <mesh position={[0, -0.34, 0.04]}>
-              <boxGeometry args={[0.1, 0.06, 0.16]} />
-              <meshStandardMaterial color="#151a24" />
+            <mesh position={[0, -0.38, 0.05]}>
+              <boxGeometry args={[0.09, 0.05, 0.16]} />
+              <meshStandardMaterial color="#1b212e" />
             </mesh>
           </group>
         </group>
         <group ref={torso}>
-          <mesh position={[0, 0.28, 0]} castShadow>
-            <capsuleGeometry args={[0.2, 0.28, 4, 10]} />
-            <meshStandardMaterial color={accent} roughness={0.45} />
+          <mesh position={[0, 0.32, 0]} castShadow>
+            <capsuleGeometry args={[0.15, 0.34, 4, 10]} />
+            <meshStandardMaterial color={accent} roughness={0.48} />
           </mesh>
-          <mesh position={[0, 0.34, 0.12]}>
-            <boxGeometry args={[0.22, 0.16, 0.04]} />
-            <meshStandardMaterial color="#f4f8ff" />
+          <mesh position={[0, 0.4, 0.1]}>
+            <boxGeometry args={[0.16, 0.2, 0.03]} />
+            <meshStandardMaterial color="#f4f7fb" />
           </mesh>
-          <group ref={armL} position={[-0.28, 0.38, 0]}>
-            <mesh position={[0, -0.2, 0]}>
-              <capsuleGeometry args={[0.055, 0.26, 4, 8]} />
+          <mesh position={[0, 0.18, 0.11]}>
+            <boxGeometry args={[0.16, 0.04, 0.02]} />
+            <meshStandardMaterial color="#1c2433" />
+          </mesh>
+          <group ref={armL} position={[-0.22, 0.42, 0]}>
+            <mesh position={[0, -0.22, 0]}>
+              <capsuleGeometry args={[0.04, 0.28, 4, 8]} />
               <meshStandardMaterial color={accent} />
             </mesh>
           </group>
-          <group ref={armR} position={[0.28, 0.38, 0]}>
-            <mesh position={[0, -0.2, 0]}>
-              <capsuleGeometry args={[0.055, 0.26, 4, 8]} />
+          <group ref={armR} position={[0.22, 0.42, 0]}>
+            <mesh position={[0, -0.22, 0]}>
+              <capsuleGeometry args={[0.04, 0.28, 4, 8]} />
               <meshStandardMaterial color={accent} />
             </mesh>
           </group>
-          <group ref={head} position={[0, 0.68, 0]}>
+          <group ref={head} position={[0, 0.72, 0]}>
+            <mesh position={[0, -0.1, 0]}>
+              <cylinderGeometry args={[0.05, 0.06, 0.08, 8]} />
+              <meshStandardMaterial color={SKIN[id] ?? '#e8b99a'} />
+            </mesh>
             <mesh castShadow>
-              <sphereGeometry args={[0.2, 18, 16]} />
-              <meshStandardMaterial color="#f0c3a8" roughness={0.55} />
+              <sphereGeometry args={[0.13, 18, 16]} />
+              <meshStandardMaterial color={SKIN[id] ?? '#e8b99a'} roughness={0.52} />
             </mesh>
             <Hair id={id} color={hair} />
             <Accessories id={id} />
@@ -278,16 +298,16 @@ function Hair({ id, color }: { id: string; color: string }) {
   if (id === 'muse') {
     return (
       <group>
-        <mesh position={[0, 0.08, 0]}>
-          <sphereGeometry args={[0.21, 16, 12, 0, Math.PI * 2, 0, Math.PI / 1.7]} />
+        <mesh position={[0, 0.05, 0]}>
+          <sphereGeometry args={[0.14, 16, 12, 0, Math.PI * 2, 0, Math.PI / 1.7]} />
           <meshStandardMaterial color={color} />
         </mesh>
-        <mesh position={[-0.16, -0.02, 0]} rotation={[0.2, 0, 0.4]}>
-          <capsuleGeometry args={[0.045, 0.28, 4, 6]} />
+        <mesh position={[-0.1, -0.02, 0]} rotation={[0.2, 0, 0.35]}>
+          <capsuleGeometry args={[0.03, 0.2, 4, 6]} />
           <meshStandardMaterial color={color} />
         </mesh>
-        <mesh position={[0.16, -0.02, 0]} rotation={[0.2, 0, -0.4]}>
-          <capsuleGeometry args={[0.045, 0.28, 4, 6]} />
+        <mesh position={[0.1, -0.02, 0]} rotation={[0.2, 0, -0.35]}>
+          <capsuleGeometry args={[0.03, 0.2, 4, 6]} />
           <meshStandardMaterial color={color} />
         </mesh>
       </group>
@@ -296,14 +316,14 @@ function Hair({ id, color }: { id: string; color: string }) {
   if (id === 'zero') {
     return (
       <mesh position={[0, 0.16, 0]}>
-        <coneGeometry args={[0.16, 0.28, 4]} />
+        <coneGeometry args={[0.1, 0.18, 4]} />
         <meshStandardMaterial color={color} />
       </mesh>
     );
   }
   return (
     <mesh position={[0, 0.08, -0.02]}>
-      <sphereGeometry args={[id === 'nova' ? 0.214 : 0.205, 16, 12, 0, Math.PI * 2, 0, Math.PI / 1.65]} />
+      <sphereGeometry args={[id === 'nova' ? 0.142 : 0.136, 16, 12, 0, Math.PI * 2, 0, Math.PI / 1.65]} />
       <meshStandardMaterial color={color} />
     </mesh>
   );
@@ -312,13 +332,13 @@ function Hair({ id, color }: { id: string; color: string }) {
 function Accessories({ id }: { id: string }) {
   if (id === 'atlas' || id === 'morgan') {
     return (
-      <group position={[0, 0.02, 0.16]}>
-        <mesh position={[-0.07, 0, 0]}>
-          <torusGeometry args={[0.045, 0.008, 6, 10]} />
+      <group position={[0, 0.015, 0.11]}>
+        <mesh position={[-0.045, 0, 0]}>
+          <torusGeometry args={[0.03, 0.006, 6, 10]} />
           <meshStandardMaterial color="#d7f4ff" metalness={0.4} />
         </mesh>
-        <mesh position={[0.07, 0, 0]}>
-          <torusGeometry args={[0.045, 0.008, 6, 10]} />
+        <mesh position={[0.045, 0, 0]}>
+          <torusGeometry args={[0.03, 0.006, 6, 10]} />
           <meshStandardMaterial color="#d7f4ff" metalness={0.4} />
         </mesh>
       </group>
@@ -328,11 +348,11 @@ function Accessories({ id }: { id: string }) {
     return (
       <group>
         <mesh rotation={[0, 0, Math.PI]}>
-          <torusGeometry args={[0.2, 0.018, 6, 14, Math.PI]} />
+          <torusGeometry args={[0.135, 0.012, 6, 14, Math.PI]} />
           <meshStandardMaterial color="#111820" />
         </mesh>
-        <mesh position={[0.18, 0, 0]}>
-          <sphereGeometry args={[0.045, 8, 8]} />
+        <mesh position={[0.12, 0, 0]}>
+          <sphereGeometry args={[0.032, 8, 8]} />
           <meshStandardMaterial color={id === 'byte' ? '#3ddc97' : '#3d8bff'} emissive={id === 'byte' ? '#3ddc97' : '#3d8bff'} emissiveIntensity={0.6} />
         </mesh>
       </group>

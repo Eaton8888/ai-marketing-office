@@ -5,8 +5,8 @@
 
 ## 已完成
 
-- 互動 3D 辦公室：兩層、雙側樓梯、霓虹、玻璃欄杆、植物、全息策略桌、資料牆。圖表標示「示意資料」。
-- 桌面 OrbitControls（等距預設、限制旋轉與縮放）與觸控。手機或窄螢幕觸控會走省電畫質：較低像素比、無陰影、無 bloom。設定裡可改自動 / 高畫質 / 省電。
+- 互動 3D 辦公室：前置等距微縮模型、厚底座與招牌、包覆式背牆、2F 後側夾層與玻璃欄杆、兩側寬階梯、全息策略屏、分區招牌。圖表標示「示意資料」。
+- 桌面 OrbitControls（約 30° 仰角、整棟入鏡、限制旋轉與縮放）與觸控。會議列預設收合。手機或窄螢幕觸控會走省電畫質：較低像素比、無陰影、無 bloom。設定裡可改自動 / 高畫質 / 省電。
 - 八位成員與使用者座位（慶 / CEO）。
   - 核心：Atlas 行銷策略總監、Ace 廣告投放總監、Muse 創意與內容企劃總監、Nova 市場數據分析師、Zero 反方策略官。
   - 支援顧問：Morgan 財務總監、Byte 技術與自動化總監、Hunter 商業開發總監。
@@ -38,7 +38,8 @@
 ## 已知問題
 
 - 人物是幾何組成的風格化替身，不是骨架角色。走路沿預設路點，可能輕輕穿模。
-- 預設鏡頭要同時看見兩層與下方會議列，名牌在近距離會重疊。可重設視角或旋轉。
+- 人物仍是程式幾何，不是參考圖裡的寫實比例角色。名牌預設只顯示名字，游標停上才展開職稱。
+- 背牆是折面而不是一條連續曲面。地板的反射沒有真實環境貼圖。
 - 圖表是貼圖上的示意指數，不是帳戶資料。
 - 資料只在這個瀏覽器。約 5MB 上限，超過時寫入會失敗並提示匯出。
 - 省電模式沒有 bloom 與即時陰影。
@@ -47,10 +48,10 @@
 
 ## Pages
 
-2026-12-01 的 Actions 建置與測試已通過。部署沒有成功：`actions/deploy-pages` 回 HTTP 404，訊息是 GitHub Pages 尚未啟用，並指向 <https://github.com/Eaton8888/ai-marketing-office/settings/pages>。用此環境的 GitHub 整合建立 Pages 時得到 HTTP 403 `Resource not accessible by integration`，所以無法代為打開。請到該設定頁把 Source 選成 GitHub Actions，然後重跑「Deploy GitHub Pages」。在那之前，<https://eaton8888.github.io/ai-marketing-office/> 不會是這個版本。
+GitHub Pages 已由使用者啟用，網站在 <https://eaton8888.github.io/ai-marketing-office/>。推送到 `main` 會由「Deploy GitHub Pages」更新這個網址。
 
 ## 下一步
 
-1. 到倉庫 Settings → Pages，把 Source 設成 GitHub Actions，並重跑失敗的部署。
+1. 視覺若還要再調，先對照 `design-reference` 與實際頁面，不要改會議或資料功能。
 2. 使用者在自己的瀏覽器匯入私人 JSON，不要把該檔提交進這個公開倉庫。
 3. 做第二階段時，貼上 `docs/NEXT_PHASE_PROMPT.md`。先做後端持有金鑰的 `ModelProvider`，再把會議送出接到那個後端。失敗時要留錯誤，不要改寫成假結論。

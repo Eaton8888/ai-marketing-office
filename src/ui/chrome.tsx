@@ -45,7 +45,7 @@ export function MeetingDock() {
   const store = useStore();
   const [question, setQuestion] = useState('');
   const [mode, setMode] = useState<MeetingMode>(DEFAULT_MODE);
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const preview = useMemo(() => {
     const trimmed = question.trim();
     if (!trimmed) return null;

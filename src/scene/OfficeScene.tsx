@@ -1,7 +1,8 @@
 import { useEffect, useMemo } from 'react';
 import { useThree } from '@react-three/fiber';
-import { ContactShadows, Html, OrbitControls } from '@react-three/drei';
+import { ContactShadows, OrbitControls } from '@react-three/drei';
 import { Bloom, EffectComposer } from '@react-three/postprocessing';
+import * as THREE from 'three';
 import type { Member } from '../types';
 import { Architecture } from './Architecture';
 import { Avatars } from './Avatars';
@@ -27,13 +28,12 @@ export function OfficeScene({
 
   return (
     <>
-      <color attach="background" args={['#070b16']} />
-      <fog attach="fog" args={['#070b16', 32, 64]} />
-      <hemisphereLight args={['#f5f8ff', '#c5d0e2', 0.88]} />
-      <ambientLight intensity={0.26} />
+      <Backdrop />
+      <hemisphereLight args={['#f7f4ff', '#d5d0ea', 1.05]} />
+      <ambientLight intensity={0.35} />
       <directionalLight
-        position={[9, 16, 8]}
-        intensity={1.5}
+        position={[6, 14, 8]}
+        intensity={1.65}
         castShadow={!low}
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
@@ -51,29 +51,50 @@ export function OfficeScene({
       <Screens textures={textures} />
       <Desks textures={textures} low={low} />
       <Plants />
-      <HoloTable />
+      <HoloTable texture={textures.strategy} />
       <Avatars members={members} gathering={gathering} onSelectMember={onSelectMember} onSelectCeo={onSelectCeo} />
-      <Html position={[0, 4.5, -1.62]} center pointerEvents="none" distanceFactor={22} zIndexRange={[4, 0]}>
-        <div className="floor-sign">2F 行銷數據指揮中心</div>
-      </Html>
-      <Html position={[0, 0.4, 6.05]} center pointerEvents="none" distanceFactor={20} zIndexRange={[4, 0]}>
-        <div className="floor-sign">1F 創意與行銷執行中心</div>
-      </Html>
-      <Html position={[0, -0.32, 7.25]} center pointerEvents="none" distanceFactor={13} zIndexRange={[4, 0]}>
-        <div className="plinth-label">
-          <strong>AI MARKETING OFFICE</strong>
-          <span>AI 行銷策略指揮中心</span>
-          <small>策略 · 會議 · 分析 · 成長</small>
-        </div>
-      </Html>
-      {!low ? <ContactShadows position={[0, -0.98, -0.5]} opacity={0.32} scale={38} blur={2.2} far={7} /> : null}
+      {!low ? <ContactShadows position={[0, -1.35, -0.4]} opacity={0.28} scale={24} blur={2.4} far={5} /> : null}
       <CameraRig />
       {!low ? (
         <EffectComposer multisampling={0} enableNormalPass={false}>
-          <Bloom intensity={0.4} luminanceThreshold={0.88} mipmapBlur radius={0.42} />
+          <Bloom intensity={0.72} luminanceThreshold={0.72} mipmapBlur radius={0.5} />
         </EffectComposer>
       ) : null}
     </>
+  );
+}
+
+function Backdrop() {
+  const material = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        vertexShader: 'varying vec3 vPos; void main(){ vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+        fragmentShader: `
+          varying vec3 vPos;
+          void main() {
+            float h = clamp(vPos.y / 26.0 + 0.45, 0.0, 1.0);
+            vec3 top = vec3(0.80, 0.76, 0.96);
+            vec3 mid = vec3(0.63, 0.58, 0.88);
+            vec3 bot = vec3(0.47, 0.43, 0.74);
+            vec3 col = mix(bot, mix(mid, top, smoothstep(0.0, 1.0, h)), 0.85 + h * 0.15);
+            float streak = smoothstep(0.965, 1.0, sin(vPos.x * 1.55 + vPos.z * 0.35));
+            float streak2 = smoothstep(0.972, 1.0, sin(vPos.x * 0.72 - 1.4));
+            col += vec3(0.55, 0.9, 1.0) * streak * 0.45;
+            col += vec3(1.0, 0.45, 0.9) * streak2 * 0.32;
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `,
+      }),
+    [],
+  );
+  useEffect(() => () => material.dispose(), [material]);
+  return (
+    <mesh>
+      <sphereGeometry args={[34, 28, 18]} />
+      <primitive object={material} attach="material" />
+    </mesh>
   );
 }
 
@@ -91,13 +112,13 @@ function CameraRig() {
       enablePan={false}
       enableDamping
       dampingFactor={0.08}
-      minPolarAngle={0.42}
-      maxPolarAngle={1.05}
-      minAzimuthAngle={-0.75}
-      maxAzimuthAngle={0.9}
-      minDistance={12}
-      maxDistance={34}
-      target={[0, 1.5, -0.2]}
+      minPolarAngle={0.86}
+      maxPolarAngle={1.18}
+      minAzimuthAngle={-0.4}
+      maxAzimuthAngle={0.95}
+      minDistance={16}
+      maxDistance={32}
+      target={[0, 1.15, -0.35]}
     />
   );
 }

@@ -2,7 +2,7 @@
 
 第一階段的互動式 3D 虛擬行銷辦公室。八位成員、會議紀錄、知識庫與本機資料都在瀏覽器裡運作。**還沒有連接 AI，也不會產生分析內容。**
 
-預期的 GitHub Pages 網址：<https://eaton8888.github.io/ai-marketing-office/>
+GitHub Pages 已上線：<https://eaton8888.github.io/ai-marketing-office/>
 
 ## 本地執行
 

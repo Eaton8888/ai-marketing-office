@@ -14,9 +14,9 @@ Vite 的 `base` 已設成 `/ai-marketing-office/`。資源路徑會帶這個前�
 4. `dist` 上傳為 Pages artifact，再由 `actions/deploy-pages` 發布。
 5. 倉庫的 Pages 來源必須是 **GitHub Actions**（`build_type: workflow`），不是 `main` 分支的根目錄或 `/docs`。
 
-2026-12-01 這次沒有權限幫你打開。建立 Pages 的 API 回 HTTP 403 `Resource not accessible by integration`。工作流程的建置與測試已通過，`actions/deploy-pages` 則回 HTTP 404，因為 Pages 還沒啟用。
+Pages 已啟用，來源是 GitHub Actions。上線網址：<https://eaton8888.github.io/ai-marketing-office/>。
 
-若有權限，可用：
+若要重建，可用：
 
 ```bash
 gh api --method POST /repos/Eaton8888/ai-marketing-office/pages -f build_type=workflow

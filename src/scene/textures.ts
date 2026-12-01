@@ -6,31 +6,30 @@ const FONT = '"Droid Sans Fallback", "WenQuanYi Micro Hei", "PingFang TC", "Micr
 export interface ScreenSpec {
   id: string;
   title: string;
-  kind: 'bars' | 'line' | 'donut' | 'kpis' | 'list' | 'mini';
+  kind: 'bars' | 'line' | 'donut' | 'kpis' | 'list' | 'mini' | 'map';
   position: [number, number, number];
   rotation: [number, number, number];
   size: [number, number];
   glow: string;
 }
 
-const wallZ = -7.52;
-
 export const SCREENS: ScreenSpec[] = [
-  { id: 'budget', title: '預算監控', kind: 'kpis', position: [-6.15, 6.22, wallZ], rotation: [0, 0, 0], size: [3.15, 1.28], glow: '#f5c14a' },
-  { id: 'overview', title: '廣告數據總覽', kind: 'bars', position: [0.05, 6.22, wallZ], rotation: [0, 0, 0], size: [5.55, 1.42], glow: '#3de1ff' },
-  { id: 'market', title: '市場與庫存分析', kind: 'donut', position: [6.35, 6.22, wallZ], rotation: [0, 0, 0], size: [3.25, 1.28], glow: '#2ee6c7' },
-  { id: 'meta', title: 'Meta 廣告數據', kind: 'line', position: [-5.75, 4.7, wallZ], rotation: [0, 0, 0], size: [3.75, 1.16], glow: '#3d8bff' },
-  { id: 'chatgpt', title: 'ChatGPT Ads 數據', kind: 'bars', position: [-1.1, 4.7, wallZ], rotation: [0, 0, 0], size: [3.45, 1.16], glow: '#ff4fd8' },
-  { id: 'channel', title: '渠道指數', kind: 'line', position: [2.9, 4.7, wallZ], rotation: [0, 0, 0], size: [2.85, 1.16], glow: '#7c5cff' },
-  { id: 'effect', title: '成效指數', kind: 'kpis', position: [6.5, 4.7, wallZ], rotation: [0, 0, 0], size: [2.45, 1.16], glow: '#3de1ff' },
-  { id: 'board-l', title: '數據看板', kind: 'list', position: [-9.55, 5.45, -5.15], rotation: [0, 0.62, 0], size: [1.45, 2.35], glow: '#3de1ff' },
-  { id: 'board-r', title: '圖表示意', kind: 'list', position: [9.55, 5.45, -5.15], rotation: [0, -0.62, 0], size: [1.45, 2.35], glow: '#ff4fd8' },
+  { id: 'board-l', title: '指標清單', kind: 'list', position: [-6.15, 3.95, -4.35], rotation: [0, 0.5, 0], size: [1.15, 2.15], glow: '#3de1ff' },
+  { id: 'meta', title: 'Meta 廣告', kind: 'line', position: [-3.35, 4.15, -5.05], rotation: [0, 0.18, 0], size: [2.35, 1.45], glow: '#3d8bff' },
+  { id: 'chatgpt', title: 'ChatGPT Ads', kind: 'bars', position: [-0.85, 4.2, -5.22], rotation: [0, 0.05, 0], size: [2.35, 1.5], glow: '#ff4fd8' },
+  { id: 'budget', title: '預算監控', kind: 'donut', position: [1.6, 4.15, -5.18], rotation: [0, -0.08, 0], size: [2.15, 1.45], glow: '#f5c14a' },
+  { id: 'market', title: '市場與庫存', kind: 'map', position: [3.85, 4.12, -4.95], rotation: [0, -0.22, 0], size: [2.15, 1.45], glow: '#2ee6c7' },
+  { id: 'board-r', title: '分析清單', kind: 'list', position: [6.05, 3.95, -4.25], rotation: [0, -0.5, 0], size: [1.15, 2.15], glow: '#ff4fd8' },
 ];
 
 export interface OfficeTextures {
   screens: Record<string, THREE.Texture>;
   desks: Record<string, THREE.Texture>;
+  signs: Record<string, THREE.Texture>;
   floors: { ground: THREE.Texture; deck: THREE.Texture };
+  plaque: THREE.Texture;
+  header: THREE.Texture;
+  strategy: THREE.Texture;
   dispose: () => void;
 }
 
@@ -38,16 +37,27 @@ export function createOfficeTextures(): OfficeTextures {
   const screens: Record<string, THREE.Texture> = {};
   for (const screen of SCREENS) screens[screen.id] = chartTexture(screen.title, screen.kind, screen.size);
   const desks: Record<string, THREE.Texture> = {};
-  for (const member of MEMBER_SEEDS) desks[member.id] = chartTexture(member.zone, 'mini', [1.2, 0.68]);
+  const signs: Record<string, THREE.Texture> = {};
+  for (const member of MEMBER_SEEDS) {
+    desks[member.id] = chartTexture(member.zone, 'mini', [1.2, 0.68]);
+    signs[member.id] = signTexture(member.zone);
+  }
   const floors = {
     ground: floorTexture(8, 6),
     deck: floorTexture(6, 2),
   };
-  const all = [...Object.values(screens), ...Object.values(desks), floors.ground, floors.deck];
+  const plaque = plaqueTexture();
+  const header = headerTexture();
+  const strategy = strategyTexture();
+  const all = [...Object.values(screens), ...Object.values(desks), ...Object.values(signs), floors.ground, floors.deck, plaque, header, strategy];
   return {
     screens,
     desks,
+    signs,
     floors,
+    plaque,
+    header,
+    strategy,
     dispose: () => all.forEach((texture) => texture.dispose()),
   };
 }
@@ -88,7 +98,8 @@ function chartTexture(title: string, kind: ScreenSpec['kind'], world: [number, n
     if (kind === 'line') drawLine(ctx, values, 36, top, w - 72, h - top - 28);
     if (kind === 'donut') drawDonut(ctx, values.slice(0, 4), w, top, h);
     if (kind === 'kpis') drawKpis(ctx, values, 28, top, w - 56, h - top - 24);
-    if (kind === 'list') drawList(ctx, 28, top, w - 56, h - top - 20);
+    if (kind === 'list') drawList(ctx, title, 28, top, w - 56, h - top - 20);
+    if (kind === 'map') drawMap(ctx, 36, top, w - 72, h - top - 24);
     badge(ctx, w);
   });
 }
@@ -220,14 +231,23 @@ function drawKpis(ctx: CanvasRenderingContext2D, values: number[], x: number, y:
   });
 }
 
-function drawList(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
-  const rows = [
-    ['曝光指數', 72],
-    ['點擊指數', 41],
-    ['花費指數', 55],
-    ['轉換指數', 18],
-    ['互動指數', 63],
-  ] as const;
+function drawList(ctx: CanvasRenderingContext2D, title: string, x: number, y: number, w: number, h: number): void {
+  const rows: [string, number][] =
+    title === '分析清單'
+      ? [
+          ['ChatGPT Ads', 64],
+          ['市場與庫存', 48],
+          ['渠道', 57],
+          ['漏斗', 36],
+          ['預測', 44],
+        ]
+      : [
+          ['預算監控', 70],
+          ['Meta 廣告', 62],
+          ['花費指數', 40],
+          ['轉換指數', 28],
+          ['ROI 指數', 51],
+        ];
   const rowH = h / rows.length;
   rows.forEach((row, index) => {
     const py = y + index * rowH;
@@ -240,6 +260,123 @@ function drawList(ctx: CanvasRenderingContext2D, x: number, y: number, w: number
     roundRect(ctx, x, py + rowH * 0.48, w * (row[1] / 100), Math.max(8, rowH * 0.22), 6);
     ctx.fillStyle = index % 2 ? '#ff4fd8' : '#3de1ff';
     ctx.fill();
+  });
+}
+
+function drawMap(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
+  ctx.save();
+  ctx.translate(x + w * 0.5, y + h * 0.52);
+  ctx.scale(1, 0.62);
+  ctx.beginPath();
+  ctx.arc(0, 0, Math.min(w, h) * 0.42, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(61, 225, 255, 0.12)';
+  ctx.fill();
+  ctx.strokeStyle = '#3de1ff';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.restore();
+  const dots = [
+    [0.28, 0.4],
+    [0.46, 0.48],
+    [0.62, 0.38],
+    [0.4, 0.62],
+    [0.7, 0.58],
+    [0.34, 0.55],
+  ];
+  for (const [px, py] of dots) {
+    ctx.beginPath();
+    ctx.arc(x + w * px, y + h * py, 7, 0, Math.PI * 2);
+    ctx.fillStyle = '#ff4fd8';
+    ctx.fill();
+  }
+}
+
+function signTexture(title: string): THREE.Texture {
+  return makeTexture(768, 192, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(8, 16, 36, 0.92)';
+    roundRect(ctx, 8, 16, w - 16, h - 32, 18);
+    ctx.fill();
+    ctx.strokeStyle = '#3de1ff';
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.fillStyle = '#f4fbff';
+    ctx.font = `700 54px ${FONT}`;
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
+    ctx.fillText(title, w / 2, h / 2 - 8);
+    ctx.font = `700 28px ${FONT}`;
+    ctx.fillStyle = '#ffc14a';
+    ctx.fillText('示意資料', w / 2, h / 2 + 36);
+  });
+}
+
+function plaqueTexture(): THREE.Texture {
+  return makeTexture(1280, 320, (ctx, w, h) => {
+    ctx.fillStyle = '#141a30';
+    ctx.fillRect(0, 0, w, h);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#7af4ff';
+    ctx.font = `700 42px ${FONT}`;
+    ctx.fillText('AI MARKETING OFFICE', w / 2, 78);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `700 64px ${FONT}`;
+    ctx.fillText('AI 行銷策略指揮中心', w / 2, 168);
+    ctx.fillStyle = '#9eb6d4';
+    ctx.font = `500 32px ${FONT}`;
+    ctx.fillText('策略 · 會議 · 分析 · 成長', w / 2, 236);
+  });
+}
+
+function headerTexture(): THREE.Texture {
+  return makeTexture(1400, 220, (ctx, w, h) => {
+    ctx.fillStyle = 'rgba(8, 14, 32, 0.88)';
+    roundRect(ctx, 8, 12, w - 16, h - 24, 16);
+    ctx.fill();
+    ctx.strokeStyle = '#ff4fd8';
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#7af4ff';
+    ctx.font = `700 36px ${FONT}`;
+    ctx.fillText('AI MARKETING COMMAND CENTER', w / 2, h * 0.38);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `700 48px ${FONT}`;
+    ctx.fillText('行銷數據指揮中心', w / 2, h * 0.68);
+  });
+}
+
+function strategyTexture(): THREE.Texture {
+  return makeTexture(1024, 640, (ctx, w, h) => {
+    const bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#12304a');
+    bg.addColorStop(1, '#07121f');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#e9f7ff';
+    ctx.font = `700 48px ${FONT}`;
+    ctx.textBaseline = 'top';
+    ctx.fillText('AI MARKETING STRATEGY', 36, 28);
+    ctx.font = `600 32px ${FONT}`;
+    ctx.fillStyle = '#b7e9ff';
+    ctx.fillText('策略會議', 36, 86);
+    ctx.strokeStyle = '#3de1ff';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(180, 220);
+    ctx.lineTo(420, 220);
+    ctx.lineTo(300, 430);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(620, 330, 70, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(620, 318, 28, 0, Math.PI * 2);
+    ctx.stroke();
+    drawBars(ctx, [40, 62, 48, 74], 760, 200, 220, 280);
+    badge(ctx, w);
   });
 }
 

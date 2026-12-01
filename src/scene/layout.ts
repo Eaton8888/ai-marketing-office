@@ -19,45 +19,45 @@ export interface MemberLayout {
   delay: number;
 }
 
+/** Compact diorama. 2F is only the back mezzanine. */
 export const DECK = {
-  topY: 3.62,
-  thickness: 0.18,
-  x0: -10.15,
-  x1: 10.15,
-  z0: -7.9,
-  z1: -1.9,
+  topY: 2.82,
+  thickness: 0.14,
+  x0: -5.85,
+  x1: 5.85,
+  z0: -4.85,
+  z1: -1.55,
 };
 
 export const GROUND = {
   topY: 0,
-  thickness: 0.22,
-  x0: -10.4,
-  x1: 10.4,
-  z0: -7.9,
-  z1: 6.5,
+  x0: -7.15,
+  x1: 7.15,
+  z0: -5.35,
+  z1: 4.35,
 };
 
 export const STAIRS = {
-  leftX: -11.2,
-  rightX: 11.2,
-  topZ: -1.5,
-  bottomZ: 4.05,
+  leftX: -6.15,
+  rightX: 6.15,
+  topZ: -1.35,
+  bottomZ: 3.35,
   topY: DECK.topY,
   bottomY: 0,
-  steps: 12,
-  width: 1.42,
+  steps: 8,
+  width: 1.7,
 };
 
-export const TABLE = { x: 0, z: 0.9 };
+export const TABLE = { x: 0, z: 0.72 };
 
-export const CEO_SEAT: Seat = { x: 0.15, y: 0, z: 4.32, rot: Math.PI };
+export const CEO_SEAT: Seat = { x: 0.15, y: 0, z: 3.05, rot: Math.PI };
 
 function round(n: number): number {
   return Math.round(n * 1000) / 1000;
 }
 
 function slot(deg: number): Seat {
-  const radius = 2.42;
+  const radius = 1.72;
   const rad = (deg * Math.PI) / 180;
   const x = TABLE.x + Math.cos(rad) * radius;
   const z = TABLE.z + Math.sin(rad) * radius;
@@ -65,68 +65,74 @@ function slot(deg: number): Seat {
 }
 
 export const MEETING_SLOTS: Record<string, Seat> = {
-  hunter: slot(114),
-  muse: slot(154),
-  atlas: slot(196),
-  morgan: slot(234),
-  ace: slot(272),
-  nova: slot(314),
-  zero: slot(352),
-  byte: slot(32),
+  hunter: slot(108),
+  muse: slot(150),
+  atlas: slot(198),
+  morgan: slot(236),
+  ace: slot(270),
+  nova: slot(312),
+  zero: slot(348),
+  byte: slot(28),
 };
 
 const Y2 = DECK.topY;
 
 export const LAYOUT: Record<string, MemberLayout> = {
   morgan: {
-    desk: { x: -4.8, y: Y2, z: -4.65, rot: Math.PI },
+    desk: { x: -2.55, y: Y2, z: -3.55, rot: Math.PI },
     descend: [
-      { x: -4.8, y: Y2, z: -2.45 },
-      { x: -10.45, y: Y2, z: -2.2 },
-      { x: STAIRS.leftX, y: Y2, z: -1.45 },
-      { x: STAIRS.leftX, y: 1.8, z: 1.25 },
-      { x: STAIRS.leftX, y: 0, z: 4.0 },
+      { x: -2.55, y: Y2, z: -2.05 },
+      { x: STAIRS.leftX, y: Y2, z: -1.7 },
+      { x: STAIRS.leftX, y: Y2, z: -1.2 },
+      { x: STAIRS.leftX, y: 1.35, z: 1.05 },
+      { x: STAIRS.leftX, y: 0, z: STAIRS.bottomZ },
     ],
     delay: 0,
   },
   ace: {
-    desk: { x: 0, y: Y2, z: -4.65, rot: Math.PI },
+    desk: { x: 0.15, y: Y2, z: -3.55, rot: Math.PI },
     descend: [
-      { x: 0, y: Y2, z: -2.45 },
-      { x: 10.45, y: Y2, z: -2.2 },
-      { x: STAIRS.rightX, y: Y2, z: -1.45 },
-      { x: STAIRS.rightX, y: 1.8, z: 1.25 },
-      { x: STAIRS.rightX, y: 0, z: 4.0 },
+      { x: 0.15, y: Y2, z: -2.05 },
+      { x: STAIRS.rightX, y: Y2, z: -1.7 },
+      { x: STAIRS.rightX, y: Y2, z: -1.2 },
+      { x: STAIRS.rightX, y: 1.35, z: 1.05 },
+      { x: STAIRS.rightX, y: 0, z: STAIRS.bottomZ },
     ],
-    delay: 0.4,
+    delay: 0.35,
   },
   nova: {
-    desk: { x: 4.8, y: Y2, z: -4.65, rot: Math.PI },
+    desk: { x: 2.7, y: Y2, z: -3.55, rot: Math.PI },
     descend: [
-      { x: 4.8, y: Y2, z: -2.45 },
-      { x: 10.55, y: Y2, z: -2.15 },
-      { x: STAIRS.rightX, y: Y2, z: -1.3 },
-      { x: STAIRS.rightX, y: 1.65, z: 1.7 },
-      { x: STAIRS.rightX, y: 0, z: 4.2 },
+      { x: 2.7, y: Y2, z: -2.05 },
+      { x: STAIRS.rightX, y: Y2, z: -1.85 },
+      { x: STAIRS.rightX, y: Y2, z: -1.05 },
+      { x: STAIRS.rightX, y: 1.2, z: 1.45 },
+      { x: STAIRS.rightX, y: 0, z: STAIRS.bottomZ + 0.25 },
     ],
-    delay: 1.15,
+    delay: 0.9,
   },
-  atlas: { desk: { x: -6.85, y: 0, z: -0.15, rot: -Math.PI / 2 }, descend: [], delay: 0.12 },
-  zero: { desk: { x: 6.85, y: 0, z: -0.1, rot: Math.PI / 2 }, descend: [], delay: 0.22 },
-  muse: { desk: { x: -6.35, y: 0, z: 3.2, rot: -Math.PI / 2 }, descend: [], delay: 0.18 },
-  byte: { desk: { x: 6.55, y: 0, z: 2.75, rot: Math.PI / 2 }, descend: [], delay: 0.28 },
-  hunter: { desk: { x: -3.35, y: 0, z: 5.15, rot: 0 }, descend: [], delay: 0.08 },
+  atlas: { desk: { x: -4.55, y: 0, z: 0.15, rot: -Math.PI / 2 }, descend: [], delay: 0.1 },
+  zero: { desk: { x: 4.65, y: 0, z: 0.25, rot: Math.PI / 2 }, descend: [], delay: 0.2 },
+  muse: { desk: { x: -3.85, y: 0, z: 2.45, rot: Math.PI }, descend: [], delay: 0.16 },
+  byte: { desk: { x: 4.05, y: 0, z: 2.35, rot: 2.4 }, descend: [], delay: 0.24 },
+  hunter: { desk: { x: -1.85, y: 0, z: 3.25, rot: Math.PI }, descend: [], delay: 0.06 },
 };
 
-export const PLANTS: { x: number; y: number; z: number; scale: number; bloom: boolean }[] = [
-  { x: -9.15, y: 0, z: 5.55, scale: 1, bloom: false },
-  { x: 9.2, y: 0, z: 5.45, scale: 1.05, bloom: true },
-  { x: -9.35, y: 0, z: 0.4, scale: 0.85, bloom: false },
-  { x: 9.35, y: 0, z: 0.2, scale: 0.9, bloom: false },
-  { x: -8.7, y: Y2, z: -3.3, scale: 0.75, bloom: false },
-  { x: 8.7, y: Y2, z: -3.15, scale: 0.75, bloom: true },
-  { x: -2.4, y: Y2, z: -2.15, scale: 0.62, bloom: false },
-  { x: 2.5, y: Y2, z: -2.15, scale: 0.62, bloom: false },
+export const PLANTS: { x: number; y: number; z: number; scale: number }[] = [
+  { x: -6.55, y: 0, z: 3.85, scale: 1.15 },
+  { x: 6.55, y: 0, z: 3.75, scale: 1.2 },
+  { x: -6.7, y: 0, z: 0.4, scale: 1 },
+  { x: 6.65, y: 0, z: 0.55, scale: 0.95 },
+  { x: -6.4, y: 0, z: -2.4, scale: 0.9 },
+  { x: 6.45, y: 0, z: -2.2, scale: 0.9 },
+  { x: -2.2, y: 0, z: 3.9, scale: 0.75 },
+  { x: 2.15, y: 0, z: 3.85, scale: 0.72 },
+  { x: -5.2, y: Y2, z: -2.15, scale: 0.62 },
+  { x: 5.15, y: Y2, z: -2.05, scale: 0.62 },
+  { x: -1.15, y: Y2, z: -1.75, scale: 0.5 },
+  { x: 1.35, y: Y2, z: -1.75, scale: 0.5 },
+  { x: -4.9, y: 0, z: -1.15, scale: 0.7 },
+  { x: 5.05, y: 0, z: -1.05, scale: 0.68 },
 ];
 
 for (const member of MEMBER_SEEDS) {
