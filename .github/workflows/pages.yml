@@ -38,17 +38,17 @@ jobs:
           mkdir -p /tmp/site
           cp -a dist/. /tmp/site/
 
-      # Preview ref: cursor/visual-refactor-a-3039. Root build stays main.
+      # Preview ref: visual-redesign-v2-luxury. Root build stays main.
       - name: Build visual preview branch
         run: |
-          if git fetch --depth 1 origin cursor/visual-refactor-a-3039; then
+          if git fetch --depth 1 origin visual-redesign-v2-luxury; then
             git checkout --force FETCH_HEAD
             npm ci
             npx vite build --base /ai-marketing-office/preview/
             mkdir -p /tmp/site/preview
             cp -a dist/. /tmp/site/preview/
           else
-            echo "Preview branch cursor/visual-refactor-a-3039 is not on origin yet. Publishing main only."
+            echo "Preview branch visual-redesign-v2-luxury is not on origin yet. Publishing main only."
           fi
 
       - name: Upload artifact
