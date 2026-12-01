@@ -69,7 +69,6 @@ function LowerFloor({ low }: { low: boolean }) {
       <Sign en="DATA ANALYSIS" zh="市場數據部" position={[5.5, 2.45, 0.85]} width={1.7} />
       <Sign en="TECHNICAL / AUTOMATION" zh="技術與自動化部" position={[5.5, 2.45, 1.4]} width={2.15} />
       <Sign en="LOUNGE / COLLABORATION" zh="休憩協作" position={[0.1, 2.15, 3.05]} width={2.1} />
-      <Bookshelf position={[-7.85, 0, -5.2]} rotation={[0, Math.PI / 2, 0]} />
       {low ? null : <pointLight position={[-6.2, 1.15, -4.6]} color="#e7c98a" intensity={0.6} distance={3.2} />}
     </group>
   );
@@ -108,8 +107,6 @@ function UpperFloor({ low, textures }: { low: boolean; textures: OfficeTextures 
         <planeGeometry args={[1.8, 0.55]} />
         <meshBasicMaterial map={textures.plaque} toneMapped={false} />
       </mesh>
-      <Bookshelf position={[-7.9, FY, -5.15]} rotation={[0, Math.PI / 2, 0]} />
-      <Bookshelf position={[-7.9, FY, -3.3]} rotation={[0, Math.PI / 2, 0]} />
       {low ? null : <pointLight position={[0, FY + 2.4, -2]} color="#f0d7a0" intensity={1.1} distance={6} />}
     </group>
   );
@@ -370,57 +367,6 @@ function ZoneTint({ x, z, w, d, color }: { x: number; z: number; w: number; d: n
       <planeGeometry args={[w, d]} />
       <meshStandardMaterial color={color} roughness={0.5} metalness={0.16} />
     </mesh>
-  );
-}
-
-const SHELF_Y = [0.32, 0.78, 1.24, 1.7];
-
-function Bookshelf({ position, rotation }: { position: [number, number, number]; rotation: [number, number, number] }) {
-  const books = useRef<THREE.InstancedMesh>(null);
-  useLayoutEffect(() => {
-    const mesh = books.current;
-    if (!mesh) return;
-    const dummy = new THREE.Object3D();
-    const tint = new THREE.Color();
-    const palette = ['#6b3a2a', '#1d2430', '#8a6a3a', '#2a2420', '#4e3030', '#243028', '#c6a15a', '#3a2418'];
-    let index = 0;
-    SHELF_Y.forEach((shelfY, shelf) => {
-      for (let slot = 0; slot < 8; slot += 1) {
-        const height = 0.22 + ((shelf * 3 + slot) % 4) * 0.04;
-        dummy.position.set(0.08, shelfY + height / 2, -0.48 + slot * 0.13);
-        dummy.scale.set(1, height / 0.28, 0.85 + (slot % 2) * 0.2);
-        dummy.rotation.set(0, 0, 0);
-        dummy.updateMatrix();
-        mesh.setMatrixAt(index, dummy.matrix);
-        tint.set(palette[(shelf + slot) % palette.length] ?? '#3a2418');
-        mesh.setColorAt(index, tint);
-        index += 1;
-      }
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, []);
-  return (
-    <group position={position} rotation={rotation}>
-      <mesh position={[0, 1.05, 0]}>
-        <boxGeometry args={[0.32, 2.15, 1.25]} />
-        <meshStandardMaterial color="#24180f" roughness={0.7} />
-      </mesh>
-      {SHELF_Y.map((y) => (
-        <mesh key={y} position={[0.02, y, 0]}>
-          <boxGeometry args={[0.28, 0.028, 1.12]} />
-          <meshStandardMaterial color={WALNUT} roughness={0.6} />
-        </mesh>
-      ))}
-      <instancedMesh ref={books} args={[undefined, undefined, 32]}>
-        <boxGeometry args={[0.055, 0.28, 0.1]} />
-        <meshStandardMaterial roughness={0.75} />
-      </instancedMesh>
-      <mesh position={[0.1, 1.95, 0.15]}>
-        <cylinderGeometry args={[0.05, 0.06, 0.12, 8]} />
-        <meshStandardMaterial color={GOLD} metalness={0.7} roughness={0.35} />
-      </mesh>
-    </group>
   );
 }
 

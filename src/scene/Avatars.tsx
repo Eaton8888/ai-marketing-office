@@ -86,6 +86,13 @@ export function Avatars({
   );
 }
 
+function nameOffset(id: string): [number, number, number] {
+  if (id === 'atlas') return [-0.85, 2.35, 0];
+  if (id === 'hunter') return [0.9, 1.7, 0];
+  const phase = phaseOf(id);
+  return [((phase % 5) - 2) * 0.38, 1.9 + (phase % 3) * 0.14, 0];
+}
+
 function onLevel(y: number, floorView: FloorView): boolean {
   if (floorView === 'all') return true;
   return (y > 1 ? '2' : '1') === floorView;
@@ -178,7 +185,7 @@ function MemberAvatar({
           <meshStandardMaterial color="#b08d57" metalness={0.7} roughness={0.35} transparent opacity={0.65} />
         </mesh>
       </group>
-      <DistantLabel position={[((phaseOf(member.id) % 5) - 2) * 0.42, 1.9 + (phaseOf(member.id) % 3) * 0.16, 0]}>
+      <DistantLabel position={nameOffset(member.id)}>
         <button
           type="button"
           className={`nameplate ${shown}`}

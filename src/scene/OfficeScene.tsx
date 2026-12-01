@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { Bloom, EffectComposer } from '@react-three/postprocessing';
@@ -7,7 +7,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import type { Member } from '../types';
 import { Architecture } from './Architecture';
 import { Avatars } from './Avatars';
-import { CommandGlobe, Desks, Lounge, MeetingRoom, Plants, Screens, ServerRacks } from './Furniture';
+import { CommandGlobe, Desks, Lounge, MeetingRoom, Plants, Screens, ServerRacks, Shelves } from './Furniture';
 import { SHOTS, type FloorView } from './layout';
 import { createOfficeTextures } from './textures';
 
@@ -54,12 +54,15 @@ export function OfficeScene({
       <pointLight position={[4, 2.4, 3]} color="#3d8bff" intensity={1.2} distance={8} />
       <Architecture textures={textures} low={low} floorView={floorView} />
       <Screens textures={textures} floorView={floorView} />
-      <Desks textures={textures} low={low} floorView={floorView} />
-      <Plants floorView={floorView} />
-      <MeetingRoom floorView={floorView} low={low} />
-      <Lounge floorView={floorView} />
+      <Suspense fallback={null}>
+        <Desks textures={textures} low={low} floorView={floorView} />
+        <Plants floorView={floorView} low={low} />
+        <MeetingRoom floorView={floorView} low={low} />
+        <Lounge floorView={floorView} low={low} />
+        <Shelves floorView={floorView} low={low} />
+        <ServerRacks floorView={floorView} low={low} />
+      </Suspense>
       <CommandGlobe floorView={floorView} />
-      <ServerRacks floorView={floorView} low={low} />
       <Avatars
         members={members}
         gathering={gathering}
