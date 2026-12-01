@@ -38,7 +38,7 @@ jobs:
           mkdir -p /tmp/site
           cp -a dist/. /tmp/site/
 
-      # Preview ref: visual-redesign-v2-luxury. Root build stays main.
+      # Preview ref: visual-redesign-v2-luxury. Root build stays main. Rebuild picks up the 2F screen filter.
       - name: Build visual preview branch
         run: |
           if git fetch --depth 1 origin visual-redesign-v2-luxury; then
