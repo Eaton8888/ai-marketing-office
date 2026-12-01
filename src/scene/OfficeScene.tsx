@@ -91,13 +91,13 @@ function CameraRig() {
       enablePan={false}
       enableDamping
       dampingFactor={0.08}
-      minPolarAngle={0.5}
-      maxPolarAngle={1.18}
-      minAzimuthAngle={-0.9}
-      maxAzimuthAngle={0.95}
-      minDistance={10}
-      maxDistance={30}
-      target={[0, 2.15, -0.15]}
+      minPolarAngle={0.42}
+      maxPolarAngle={1.05}
+      minAzimuthAngle={-0.75}
+      maxAzimuthAngle={0.9}
+      minDistance={12}
+      maxDistance={34}
+      target={[0, 1.5, -0.2]}
     />
   );
 }

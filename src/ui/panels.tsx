@@ -271,10 +271,11 @@ function KnowledgePanel() {
           type="button"
           className="btn primary"
           onClick={() => {
-            const error = editing.id
-              ? store.updateKnowledge(editing.id, editing)
-              : store.addKnowledge(editing);
-            if (!error) setDirty(false);
+            const error = editing.id ? store.updateKnowledge(editing.id, editing) : store.addKnowledge(editing);
+            if (!error) {
+              setDirty(false);
+              if (!editing.id) setEditing(blank);
+            }
           }}
         >
           儲存
