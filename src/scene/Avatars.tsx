@@ -1,0 +1,380 @@
+import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { Html } from '@react-three/drei';
+import * as THREE from 'three';
+import type { Group } from 'three';
+import { groupLabel, statusLabel, type Member } from '../types';
+import { CEO_SEAT, LAYOUT, MEETING_SLOTS, type Waypoint } from './layout';
+
+const HAIR: Record<string, string> = {
+  atlas: '#241c18',
+  ace: '#1b1e2a',
+  muse: '#4a2148',
+  nova: '#243044',
+  zero: '#111111',
+  morgan: '#4a3428',
+  byte: '#1d2633',
+  hunter: '#2d241c',
+  ceo: '#d5dbe6',
+};
+
+export function Avatars({
+  members,
+  gathering,
+  onSelectMember,
+  onSelectCeo,
+}: {
+  members: Member[];
+  gathering: Set<string> | null;
+  onSelectMember: (id: string) => void;
+  onSelectCeo: () => void;
+}) {
+  return (
+    <group>
+      {members.map((member) => (
+        <MemberAvatar
+          key={member.id}
+          member={member}
+          gathered={!!gathering?.has(member.id)}
+          onSelect={() => onSelectMember(member.id)}
+        />
+      ))}
+      <CeoAvatar onSelect={onSelectCeo} />
+      <group position={[CEO_SEAT.x, CEO_SEAT.y, CEO_SEAT.z]} rotation={[0, CEO_SEAT.rot, 0]}>
+        <Html position={[0, 1.95, 0]} center distanceFactor={15} zIndexRange={[8, 0]} pointerEvents="none">
+          <button type="button" className="nameplate" style={{ ['--accent' as string]: '#d6e6ff', pointerEvents: 'auto' }} onClick={onSelectCeo} onPointerDown={(event) => event.stopPropagation()}>
+            <span className="nameplate-row">
+              <i className="dot" style={{ background: '#d6e6ff' }} />
+              <b>慶</b>
+              <em>您</em>
+            </span>
+            <small>CEO · 使用者</small>
+          </button>
+        </Html>
+      </group>
+    </group>
+  );
+}
+
+function MemberAvatar({
+  member,
+  gathered,
+  onSelect,
+}: {
+  member: Member;
+  gathered: boolean;
+  onSelect: () => void;
+}) {
+  const layout = LAYOUT[member.id];
+  const slot = MEETING_SLOTS[member.id];
+  const root = useRef<Group>(null);
+  const pos = useRef(new THREE.Vector3(layout?.desk.x ?? 0, layout?.desk.y ?? 0, layout?.desk.z ?? 0));
+  const rot = useRef(layout?.desk.rot ?? 0);
+  const path = useRef<Waypoint[]>([]);
+  const wait = useRef(0);
+  const sit = useRef(1);
+  const first = useRef(true);
+  const gatheredRef = useRef(gathered);
+  const tmp = useRef(new THREE.Vector3());
+  const body = useRef<AvatarHandle>(null);
+  gatheredRef.current = gathered;
+
+  useEffect(() => {
+    if (!layout || !slot) return;
+    const initial = first.current;
+    first.current = false;
+    if (initial && !gathered) return;
+    wait.current = gathered ? layout.delay : 0.05;
+    path.current = gathered ? [...layout.descend, slot] : [...layout.descend].slice().reverse().concat([layout.desk]);
+  }, [gathered, layout, slot]);
+
+  useFrame((state, delta) => {
+    if (!layout || !root.current) return;
+    const step = Math.min(delta, 0.05);
+    let moving = false;
+    if (wait.current > 0) wait.current -= step;
+    else if (path.current[0]) {
+      const next = path.current[0];
+      tmp.current.set(next.x, next.y, next.z);
+      const dist = pos.current.distanceTo(tmp.current);
+      if (dist < 0.05) {
+        pos.current.copy(tmp.current);
+        path.current.shift();
+      } else {
+        const travel = Math.min(dist, step * 3.15);
+        pos.current.lerp(tmp.current, travel / dist);
+        moving = true;
+        const face = Math.atan2(tmp.current.x - pos.current.x, tmp.current.z - pos.current.z);
+        rot.current = lerpAngle(rot.current, face, 1 - Math.pow(0.001, step));
+      }
+    }
+    const resting = path.current.length === 0 && wait.current <= 0;
+    if (resting) {
+      const home = gatheredRef.current ? (slot?.rot ?? layout.desk.rot) : layout.desk.rot;
+      rot.current = lerpAngle(rot.current, home, 1 - Math.pow(0.0006, step));
+    }
+    root.current.position.copy(pos.current);
+    root.current.rotation.y = rot.current;
+    const sitTarget = !gatheredRef.current && resting ? 1 : 0;
+    sit.current = THREE.MathUtils.damp(sit.current, sitTarget, 5, step);
+    body.current?.apply(sit.current, moving, state.clock.elapsedTime, gatheredRef.current && resting);
+  });
+
+  if (!layout) return null;
+  const shown = gathered ? 'meeting' : member.status;
+  return (
+    <group ref={root} position={[layout.desk.x, layout.desk.y, layout.desk.z]} rotation={[0, layout.desk.rot, 0]}>
+      <group
+        onClick={(event) => {
+          event.stopPropagation();
+          onSelect();
+        }}
+        onPointerOver={(event) => {
+          event.stopPropagation();
+          document.body.style.cursor = 'pointer';
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = 'default';
+        }}
+      >
+        <AvatarBody ref={body} id={member.id} accent={member.accent} phase={phaseOf(member.id)} />
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
+          <ringGeometry args={[0.28, 0.34, 20]} />
+          <meshBasicMaterial color={member.accent} transparent opacity={member.group === 'core' ? 0.9 : 0.45} toneMapped={false} />
+        </mesh>
+      </group>
+      <Html position={[0, 1.95, 0]} center distanceFactor={15} zIndexRange={[8, 0]} pointerEvents="none">
+        <button
+          type="button"
+          className={`nameplate ${shown}`}
+          style={{ ['--accent' as string]: member.accent, pointerEvents: 'auto' }}
+          onClick={(event) => {
+            event.stopPropagation();
+            onSelect();
+          }}
+          onPointerDown={(event) => event.stopPropagation()}
+        >
+          <span className="nameplate-row">
+            <i className="dot" />
+            <b>{member.name}</b>
+            <em>{groupLabel(member.group, true)}</em>
+          </span>
+          <small>{member.title}</small>
+          <small className="status-line">{statusLabel(shown)}</small>
+        </button>
+      </Html>
+    </group>
+  );
+}
+
+interface AvatarHandle {
+  apply: (sit: number, moving: boolean, time: number, talking: boolean) => void;
+}
+
+const AvatarBody = forwardRef<AvatarHandle, { id: string; accent: string; phase: number }>(
+  function AvatarBody({ id, accent, phase }, ref) {
+    const torso = useRef<Group>(null);
+    const head = useRef<Group>(null);
+    const armL = useRef<Group>(null);
+    const armR = useRef<Group>(null);
+    const legL = useRef<Group>(null);
+    const legR = useRef<Group>(null);
+    const shinL = useRef<Group>(null);
+    const shinR = useRef<Group>(null);
+    const hip = useRef<Group>(null);
+
+    useImperativeHandle(ref, () => ({
+      apply(sitAmount, moving, time, talking) {
+        if (!hip.current || !torso.current || !head.current || !armL.current || !armR.current || !legL.current || !legR.current || !shinL.current || !shinR.current) return;
+        hip.current.position.y = THREE.MathUtils.lerp(0.98, 0.64, sitAmount);
+        const swing = moving ? Math.sin(time * 8 + phase) * 0.45 : 0;
+        const upper = THREE.MathUtils.lerp(-0.12, -1.25, sitAmount);
+        legL.current.rotation.x = upper + swing;
+        legR.current.rotation.x = upper - swing;
+        shinL.current.rotation.x = THREE.MathUtils.lerp(0.08, 1.35, sitAmount);
+        shinR.current.rotation.x = THREE.MathUtils.lerp(0.08, 1.35, sitAmount);
+        const typing = sitAmount > 0.82 && !moving;
+        const armSwing = typing ? Math.sin(time * 7 + phase) * 0.1 : moving ? Math.sin(time * 8 + phase) * 0.45 : Math.sin(time * 1.4 + phase) * 0.04;
+        const armBase = typing ? -0.95 : moving ? -0.35 : -0.18;
+        armL.current.rotation.x = armBase + armSwing;
+        armR.current.rotation.x = armBase - armSwing;
+        torso.current.scale.y = 1 + Math.sin(time * 1.7 + phase) * 0.02;
+        head.current.rotation.y = Math.sin(time * (talking ? 2.2 : 0.8) + phase) * (talking ? 0.22 : 0.08);
+        head.current.rotation.x = Math.sin(time * 1.3 + phase) * 0.04;
+      },
+    }));
+
+    const hair = HAIR[id] ?? '#222';
+    return (
+      <group ref={hip} position={[0, 0.64, 0]}>
+        <group ref={legL} position={[-0.12, 0, 0]}>
+          <mesh position={[0, -0.22, 0]} castShadow>
+            <capsuleGeometry args={[0.07, 0.28, 4, 8]} />
+            <meshStandardMaterial color="#243044" />
+          </mesh>
+          <group ref={shinL} position={[0, -0.42, 0]}>
+            <mesh position={[0, -0.18, 0]}>
+              <capsuleGeometry args={[0.06, 0.24, 4, 8]} />
+              <meshStandardMaterial color="#243044" />
+            </mesh>
+            <mesh position={[0, -0.34, 0.04]}>
+              <boxGeometry args={[0.1, 0.06, 0.16]} />
+              <meshStandardMaterial color="#151a24" />
+            </mesh>
+          </group>
+        </group>
+        <group ref={legR} position={[0.12, 0, 0]}>
+          <mesh position={[0, -0.22, 0]} castShadow>
+            <capsuleGeometry args={[0.07, 0.28, 4, 8]} />
+            <meshStandardMaterial color="#243044" />
+          </mesh>
+          <group ref={shinR} position={[0, -0.42, 0]}>
+            <mesh position={[0, -0.18, 0]}>
+              <capsuleGeometry args={[0.06, 0.24, 4, 8]} />
+              <meshStandardMaterial color="#243044" />
+            </mesh>
+            <mesh position={[0, -0.34, 0.04]}>
+              <boxGeometry args={[0.1, 0.06, 0.16]} />
+              <meshStandardMaterial color="#151a24" />
+            </mesh>
+          </group>
+        </group>
+        <group ref={torso}>
+          <mesh position={[0, 0.28, 0]} castShadow>
+            <capsuleGeometry args={[0.2, 0.28, 4, 10]} />
+            <meshStandardMaterial color={accent} roughness={0.45} />
+          </mesh>
+          <mesh position={[0, 0.34, 0.12]}>
+            <boxGeometry args={[0.22, 0.16, 0.04]} />
+            <meshStandardMaterial color="#f4f8ff" />
+          </mesh>
+          <group ref={armL} position={[-0.28, 0.38, 0]}>
+            <mesh position={[0, -0.2, 0]}>
+              <capsuleGeometry args={[0.055, 0.26, 4, 8]} />
+              <meshStandardMaterial color={accent} />
+            </mesh>
+          </group>
+          <group ref={armR} position={[0.28, 0.38, 0]}>
+            <mesh position={[0, -0.2, 0]}>
+              <capsuleGeometry args={[0.055, 0.26, 4, 8]} />
+              <meshStandardMaterial color={accent} />
+            </mesh>
+          </group>
+          <group ref={head} position={[0, 0.68, 0]}>
+            <mesh castShadow>
+              <sphereGeometry args={[0.2, 18, 16]} />
+              <meshStandardMaterial color="#f0c3a8" roughness={0.55} />
+            </mesh>
+            <Hair id={id} color={hair} />
+            <Accessories id={id} />
+          </group>
+        </group>
+      </group>
+    );
+  },
+);
+
+function Hair({ id, color }: { id: string; color: string }) {
+  if (id === 'muse') {
+    return (
+      <group>
+        <mesh position={[0, 0.08, 0]}>
+          <sphereGeometry args={[0.21, 16, 12, 0, Math.PI * 2, 0, Math.PI / 1.7]} />
+          <meshStandardMaterial color={color} />
+        </mesh>
+        <mesh position={[-0.16, -0.02, 0]} rotation={[0.2, 0, 0.4]}>
+          <capsuleGeometry args={[0.045, 0.28, 4, 6]} />
+          <meshStandardMaterial color={color} />
+        </mesh>
+        <mesh position={[0.16, -0.02, 0]} rotation={[0.2, 0, -0.4]}>
+          <capsuleGeometry args={[0.045, 0.28, 4, 6]} />
+          <meshStandardMaterial color={color} />
+        </mesh>
+      </group>
+    );
+  }
+  if (id === 'zero') {
+    return (
+      <mesh position={[0, 0.16, 0]}>
+        <coneGeometry args={[0.16, 0.28, 4]} />
+        <meshStandardMaterial color={color} />
+      </mesh>
+    );
+  }
+  return (
+    <mesh position={[0, 0.08, -0.02]}>
+      <sphereGeometry args={[id === 'nova' ? 0.214 : 0.205, 16, 12, 0, Math.PI * 2, 0, Math.PI / 1.65]} />
+      <meshStandardMaterial color={color} />
+    </mesh>
+  );
+}
+
+function Accessories({ id }: { id: string }) {
+  if (id === 'atlas' || id === 'morgan') {
+    return (
+      <group position={[0, 0.02, 0.16]}>
+        <mesh position={[-0.07, 0, 0]}>
+          <torusGeometry args={[0.045, 0.008, 6, 10]} />
+          <meshStandardMaterial color="#d7f4ff" metalness={0.4} />
+        </mesh>
+        <mesh position={[0.07, 0, 0]}>
+          <torusGeometry args={[0.045, 0.008, 6, 10]} />
+          <meshStandardMaterial color="#d7f4ff" metalness={0.4} />
+        </mesh>
+      </group>
+    );
+  }
+  if (id === 'ace' || id === 'byte') {
+    return (
+      <group>
+        <mesh rotation={[0, 0, Math.PI]}>
+          <torusGeometry args={[0.2, 0.018, 6, 14, Math.PI]} />
+          <meshStandardMaterial color="#111820" />
+        </mesh>
+        <mesh position={[0.18, 0, 0]}>
+          <sphereGeometry args={[0.045, 8, 8]} />
+          <meshStandardMaterial color={id === 'byte' ? '#3ddc97' : '#3d8bff'} emissive={id === 'byte' ? '#3ddc97' : '#3d8bff'} emissiveIntensity={0.6} />
+        </mesh>
+      </group>
+    );
+  }
+  if (id === 'nova') {
+    return (
+      <mesh position={[0, 0.02, 0.16]}>
+        <boxGeometry args={[0.28, 0.05, 0.02]} />
+        <meshStandardMaterial color="#2ee6c7" emissive="#2ee6c7" emissiveIntensity={1.2} toneMapped={false} />
+      </mesh>
+    );
+  }
+  return null;
+}
+
+function phaseOf(id: string): number {
+  let hash = 0;
+  for (const char of id) hash += char.charCodeAt(0);
+  return hash;
+}
+
+function CeoAvatar({ onSelect }: { onSelect: () => void }) {
+  const body = useRef<AvatarHandle>(null);
+  useFrame((state) => {
+    body.current?.apply(1, false, state.clock.elapsedTime, false);
+  });
+  return (
+    <group
+      position={[CEO_SEAT.x, CEO_SEAT.y, CEO_SEAT.z]}
+      rotation={[0, CEO_SEAT.rot, 0]}
+      onClick={(event) => {
+        event.stopPropagation();
+        onSelect();
+      }}
+    >
+      <AvatarBody ref={body} id="ceo" accent="#e8f1ff" phase={1.2} />
+    </group>
+  );
+}
+
+function lerpAngle(a: number, b: number, t: number): number {
+  const delta = Math.atan2(Math.sin(b - a), Math.cos(b - a));
+  return a + delta * t;
+}

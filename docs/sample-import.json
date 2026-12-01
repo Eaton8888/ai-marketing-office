@@ -1,0 +1,83 @@
+{
+  "app": "ai-marketing-office",
+  "phase": 1,
+  "version": 1,
+  "exportedAt": "2026-01-01T00:00:00.000Z",
+  "memberOverrides": {
+    "atlas": {
+      "roleInstructions": "（範例覆寫）你是 Atlas。請維持獨立觀點，不可盲從其他成員。此段只是匯入格式範例，不是公司內部策略。"
+    }
+  },
+  "knowledge": [
+    {
+      "id": "sample-kb-1",
+      "title": "公司背景（請填寫或匯入）",
+      "category": "公司",
+      "content": "請在匯入後改寫這段。公開範例不含任何公司內部資料。",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    }
+  ],
+  "meetings": [
+    {
+      "id": "sample-meeting-1",
+      "question": "這個月的社群內容主題可以怎麼安排？（格式範例）",
+      "mode": "saver",
+      "participantIds": ["muse", "zero"],
+      "routingMethod": "rule-based-keywords",
+      "routingNote": "規則式關鍵字路由（非 AI 判斷）：格式範例。此模式為「單次模型多角色分析」。目前不會呼叫模型。",
+      "modeTag": "單次模型多角色分析",
+      "keywordHits": [{ "id": "muse", "keywords": ["社群"] }],
+      "status": "待 AI 分析（第二階段開放）",
+      "output": {
+        "coreQuestion": "",
+        "prosCons": "",
+        "planA": "",
+        "planB": "",
+        "planC": "",
+        "costRisk": "",
+        "recommendation": "",
+        "kpi": "",
+        "top3": ["", "", ""]
+      },
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "sample-decision-1",
+      "title": "（範例）尚未決定",
+      "content": "請把真正的決策寫在這裡。這是格式範例。",
+      "meetingId": "sample-meeting-1",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    }
+  ],
+  "todos": [
+    {
+      "id": "sample-todo-1",
+      "text": "（範例）填寫本月主要目標",
+      "done": false,
+      "meetingId": null,
+      "createdAt": "2026-01-01T00:00:00.000Z"
+    }
+  ],
+  "creatives": [
+    {
+      "id": "sample-creative-1",
+      "title": "（範例）主視覺草稿",
+      "platform": "Meta",
+      "link": "https://example.com/creative-demo",
+      "notes": "公開範例連結，不是真實素材。",
+      "status": "draft",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    }
+  ],
+  "settings": {
+    "quotaBudget": 0,
+    "maxCallsPerMeeting": 1,
+    "dailyCallCap": 0,
+    "outputLengthCap": 1500,
+    "quality": "auto"
+  }
+}

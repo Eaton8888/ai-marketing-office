@@ -1,0 +1,14 @@
+import { describe, expect, it } from 'vitest';
+import { MEMBER_SEEDS } from '../domain/members';
+import { CEO_SEAT, LAYOUT, MEETING_SLOTS } from './layout';
+
+describe('layout', () => {
+  it('has a desk and a meeting slot for every member', () => {
+    expect(Object.keys(LAYOUT).sort()).toEqual([...MEMBER_SEEDS.map((member) => member.id)].sort());
+    for (const member of MEMBER_SEEDS) {
+      expect(MEETING_SLOTS[member.id]).toBeTruthy();
+      expect(LAYOUT[member.id]?.desk.y).toBe(member.floor === 2 ? 3.62 : 0);
+    }
+    expect(CEO_SEAT.y).toBe(0);
+  });
+});
