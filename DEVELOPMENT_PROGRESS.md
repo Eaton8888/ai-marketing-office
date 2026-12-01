@@ -1,6 +1,8 @@
 # 開發進度
 
-- 目前版本：`1.0.0-phase1`
+- 目前版本：`1.1.0-phase2`
+- 上線：<https://eaton8888.github.io/ai-marketing-office/>
+- 最近一次已成功的 Pages 部署（視覺更新）：https://github.com/Eaton8888/ai-marketing-office/actions/runs/46617972922
 - 範圍：第一階段。沒有模型呼叫，沒有公司內部資料。
 
 ## 已完成
@@ -23,7 +25,12 @@
 - 設定頁說明 localStorage 限制，並保存第二階段額度欄位。那些欄位標成「第二階段生效」，不會顯示剩餘額度百分比。
 - `ModelProvider` 介面與停用實作。前端沒有 API 金鑰。
 - 測試涵蓋名冊、路由、空白模板、匯入範例。`npm run build` 含型別檢查。
-- GitHub Actions：`.github/workflows/pages.yml`，推 `main` 後建置並部署 Pages。
+- GitHub Actions：`.github/workflows/pages.yml`。Pages 已啟用。
+- 第五種會議模式「外部 AI 分析」：規則式選人、產生含 JSON schema 的提示詞、複製、貼回、解析、預覽、匯入會議／決策／待辦。不呼叫付費 API。
+- 後端程式 `backend/cloudflare/worker.js`：通行碼、CORS、速率與每日上限、本文大小限制、mock / OpenAI / Anthropic / xAI。未部署，金鑰不在倉庫。前端在填網址與通行碼前顯示「未設定後端」。付費呼叫要前後端都核准。
+- 省額度會議標成「單次模型多角色模擬」；快速／精簡／完整標成「多次獨立模型分析」，超過每次上限會降級並說明。外部模式標成「外部 AI 分析」。
+- 額度：0 代表尚未設定，不會呼叫後端，也不顯示剩餘百分比。快取鍵含問題、模式、出席者、知識庫版本與輸出上限。停止鈕會 abort，並說明已送出的請求仍可能計費。
+- 知識庫空白範本改為十個分類。JSON 匯入先預覽，可勾選區段做合併或取代。
 
 ## 未完成（第一階段範圍內）
 

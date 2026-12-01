@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { describeProvider } from '../ai/ModelProvider';
+import { describeBackend } from '../ai/backendProvider';
 import { parseImport, serializeState } from '../domain/validate';
+import { IMPORT_SECTIONS, type ImportSection } from '../domain/importApply';
+import { BackendActions, ExternalWorkbench } from './externalFlow';
+import { KB_CATEGORIES, type AppState } from '../types';
 import { useStore } from '../state/store';
 import { readCorrupt, STORAGE_KEY } from '../storage/repository';
 import {
   CREATIVE_STATUS_META,
-  MEETING_STATUS,
   STATUS_META,
   groupLabel,
   modeLabel,
@@ -257,7 +259,7 @@ function KnowledgePanel() {
         <span>分類</span>
         <input list="kb-cats" value={editing.category} maxLength={40} onChange={(event) => { setEditing({ ...editing, category: event.target.value }); setDirty(true); }} />
         <datalist id="kb-cats">
-          {['公司', '預算', '目標', '品牌', '渠道', '一般'].map((item) => (
+          {KB_CATEGORIES.map((item) => (
             <option key={item} value={item} />
           ))}
         </datalist>
@@ -360,7 +362,9 @@ function MeetingDetail({
       <button type="button" className="ghost" onClick={onBack}>
         返回列表
       </button>
-      <p className="tag">{meeting.status === MEETING_STATUS ? meeting.status : meeting.status}</p>
+      <p className="tag">{meeting.status}</p>
+      <p className="muted">分析類型：{meeting.analysisKind}。來源：{sourceLabel(meeting.analysisSource)}</p>
+      {meeting.mode === 'external' ? <ExternalWorkbench meeting={meeting} /> : <BackendActions meeting={meeting} />}
       {meeting.modeTag ? <p className="tag">{meeting.modeTag}</p> : null}
       <p className="muted">{meeting.routingNote}</p>
       <div className="chips">
@@ -658,9 +662,13 @@ function CreativesPanel() {
 function SettingsPanel() {
   const store = useStore();
   const [draft, setDraft] = useState(store.state.settings);
+  const [token, setToken] = useState(store.accessToken);
   const [importError, setImportError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<AppState | null>(null);
+  const [importHow, setImportHow] = useState<'merge' | 'replace'>('replace');
+  const [sections, setSections] = useState<ImportSection[]>([...IMPORT_SECTIONS]);
   useEffect(() => setDraft(store.state.settings), [store.state.settings]);
-  const provider = describeProvider();
+  const provider = describeBackend(store.state.settings.backendUrl, store.state.settings.paidApiApproved);
   const bytes = storageSize();
   const corrupt = readCorrupt();
   return (
@@ -689,28 +697,84 @@ function SettingsPanel() {
                 setImportError(result.error);
                 return;
               }
-              const confirmed = window.confirm('匯入會覆蓋此瀏覽器目前的全部本地資料（成員覆寫、知識庫、會議、決策、待辦、素材、設定）。此動作無法復原。建議先匯出備份。確定匯入嗎？');
-              if (!confirmed) return;
               setImportError(null);
-              store.replaceAll(result.state);
+              setPreview(result.state);
             }}
           />
         </label>
       </div>
       {importError ? <p className="error">{importError}</p> : null}
+      {preview ? (
+        <div className="stack card">
+          <p>預覽：知識庫 {preview.knowledge.length}、會議 {preview.meetings.length}、決策 {preview.decisions.length}、待辦 {preview.todos.length}、素材 {preview.creatives.length}。付費核准不會跟著匯入。</p>
+          <label className="field">
+            <span>寫入方式</span>
+            <select value={importHow} onChange={(event) => setImportHow(event.target.value as 'merge' | 'replace')}>
+              <option value="replace">取代勾選的區段</option>
+              <option value="merge">合併勾選的區段（相同 id 以後來的為準）</option>
+            </select>
+          </label>
+          {IMPORT_SECTIONS.map((section) => (
+            <label key={section} className="todo">
+              <input
+                type="checkbox"
+                checked={sections.includes(section)}
+                onChange={(event) => setSections((current) => (event.target.checked ? [...current, section] : current.filter((item) => item !== section)))}
+              />
+              <span>{sectionLabel(section)}</span>
+            </label>
+          ))}
+          <div className="row">
+            <button
+              type="button"
+              className="btn primary"
+              onClick={() => {
+                if (!window.confirm(importHow === 'replace' ? '確定用檔案取代勾選的區段？未勾選的區段會保留。' : '確定把勾選的區段合併進來？')) return;
+                store.applyScopedImport(preview, importHow, sections);
+                setPreview(null);
+              }}
+            >
+              確認匯入
+            </button>
+            <button type="button" className="btn" onClick={() => setPreview(null)}>
+              取消
+            </button>
+          </div>
+        </div>
+      ) : null}
       {corrupt ? (
         <button type="button" className="btn" onClick={() => downloadText('ai-marketing-office-corrupt.txt', corrupt, 'text/plain')}>
           下載先前無法讀取的原始資料
         </button>
       ) : null}
-      <h3>模型</h3>
+      <h3>模型後端</h3>
       <p>
-        目前：{provider.label}。介面在 <code>src/ai/ModelProvider.ts</code>。第二階段要接付費 API 時，金鑰只能放在你自己的後端（例如 serverless function），由那個後端實作 ModelProvider。在你明確同意之前，不會呼叫任何付費 API。前端沒有、也不該存放 API 金鑰。
+        目前：{provider.label}。供應商介面在 <code>src/ai/ModelProvider.ts</code> 與 <code>backend/cloudflare/worker.js</code>。金鑰只放在你自己的 Worker 環境變數。這裡的通行碼不是廠商金鑰，也不會寫進匯出的 JSON。
       </p>
-      <h3>
-        AI 額度設定 <span className="tag">第二階段生效</span>
-      </h3>
-      <p className="muted">這些數字只會被存起來。現階段不會限制、不會觸發 AI，也不會顯示剩餘額度。0 代表尚未設定，不是剩餘 0%。</p>
+      <label className="field">
+        <span>後端網址</span>
+        <input value={draft.backendUrl} placeholder="https://your-worker.example.workers.dev" onChange={(event) => setDraft({ ...draft, backendUrl: event.target.value.trim() })} />
+      </label>
+      <label className="field">
+        <span>擁有者通行碼</span>
+        <input type="password" value={token} autoComplete="off" onChange={(event) => setToken(event.target.value)} />
+      </label>
+      <label className="todo">
+        <input
+          type="checkbox"
+          checked={draft.paidApiApproved}
+          onChange={(event) => {
+            if (event.target.checked && !window.confirm('核准後，後端才可以轉呼叫付費模型。伺服器還要另外把 PAID_ENABLED 設為 true。確定核准？')) {
+              event.target.checked = false;
+              return;
+            }
+            setDraft({ ...draft, paidApiApproved: event.target.checked });
+          }}
+        />
+        <span>我核准付費模型呼叫</span>
+      </label>
+      <h3>呼叫上限</h3>
+      <p className="muted">0 代表尚未設定，不是剩餘 0%，也不會顯示剩餘百分比。未設定上限時不會呼叫後端。此瀏覽器今日已送出的次數只計算實際送出的請求。</p>
       <label className="field">
         <span>手動額度預算（第二階段生效）</span>
         <input type="number" min={0} step={1} value={draft.quotaBudget} onChange={(event) => setDraft({ ...draft, quotaBudget: Number(event.target.value) })} />
@@ -745,15 +809,18 @@ function SettingsPanel() {
       <button
         type="button"
         className="btn primary"
-        onClick={() =>
+        onClick={() => {
           store.updateSettings({
             quotaBudget: draft.quotaBudget,
             maxCallsPerMeeting: draft.maxCallsPerMeeting,
             dailyCallCap: draft.dailyCallCap,
             outputLengthCap: draft.outputLengthCap,
             quality: draft.quality,
-          })
-        }
+            backendUrl: draft.backendUrl,
+            paidApiApproved: draft.paidApiApproved,
+          });
+          store.setAccessToken(token);
+        }}
       >
         儲存設定
       </button>
@@ -772,6 +839,42 @@ function SettingsPanel() {
       </div>
     </div>
   );
+}
+
+function sourceLabel(source: string): string {
+  switch (source) {
+    case 'external':
+      return '外部貼上';
+    case 'backend':
+      return '後端';
+    case 'mock':
+      return '測試模擬';
+    case 'cache':
+      return '本機快取';
+    case 'manual':
+      return '人工';
+    default:
+      return '尚未分析';
+  }
+}
+
+function sectionLabel(section: ImportSection): string {
+  switch (section) {
+    case 'knowledge':
+      return '知識庫';
+    case 'meetings':
+      return '會議';
+    case 'decisions':
+      return '決策';
+    case 'todos':
+      return '待辦';
+    case 'creatives':
+      return '素材';
+    case 'settings':
+      return '設定（不含付費核准）';
+    case 'memberOverrides':
+      return '成員覆寫';
+  }
 }
 
 function storageSize(): number {

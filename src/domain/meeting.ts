@@ -2,7 +2,10 @@ import { mergeMembers } from './members';
 import { routeParticipants } from './routing';
 import { uid } from '../utils/id';
 import {
-  MEETING_STATUS,
+  EXTERNAL_TAG,
+  MULTI_TAG,
+  SAVER_TAG,
+  type AnalysisKind,
   type Meeting,
   type MeetingMode,
   type MeetingOutput,
@@ -21,7 +24,16 @@ export function emptyOutput(): MeetingOutput {
     recommendation: '',
     kpi: '',
     top3: ['', '', ''],
+    memberViews: [],
+    opposition: '',
+    risksToVerify: '',
   };
+}
+
+export function analysisKindFor(mode: MeetingMode): AnalysisKind {
+  if (mode === 'external') return EXTERNAL_TAG;
+  if (mode === 'saver') return SAVER_TAG;
+  return MULTI_TAG;
 }
 
 export function buildMeeting(
@@ -42,7 +54,11 @@ export function buildMeeting(
     routingNote: routed.note,
     modeTag: routed.modeTag,
     keywordHits: routed.hits,
-    status: MEETING_STATUS,
+    status: mode === 'external' ? '待外部回覆' : '待分析',
+    analysisKind: analysisKindFor(mode),
+    analysisSource: 'none',
+    errorMessage: null,
+    externalPrompt: null,
     output: emptyOutput(),
     createdAt: iso,
     updatedAt: iso,

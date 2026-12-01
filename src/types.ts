@@ -1,19 +1,40 @@
-export const APP_FORMAT_VERSION = 1 as const;
+export const APP_FORMAT_VERSION = 2 as const;
 
-export const MEETING_STATUS = '待 AI 分析（第二階段開放）' as const;
+export const LEGACY_MEETING_STATUS = '待 AI 分析（第二階段開放）' as const;
+
+export const MEETING_STATUS = LEGACY_MEETING_STATUS;
 
 export const RULE_LABEL = '規則式關鍵字路由（非 AI 判斷）';
 
-export const SAVER_TAG = '單次模型多角色分析';
+export const SAVER_TAG = '單次模型多角色模擬';
+
+export const LEGACY_SAVER_TAG = '單次模型多角色分析';
+
+export const MULTI_TAG = '多次獨立模型分析';
+
+export const EXTERNAL_TAG = '外部 AI 分析';
 
 export const AI_NOT_CONNECTED =
-  'AI 分析尚未連接。送出會議只會建立紀錄與空白模板，不會產生分析內容，也不會呼叫任何模型。';
+  '後端未設定或未核准付費呼叫時，不會連到任何模型。外部 AI 分析只產生提示詞，供你自行貼到 ChatGPT、Claude 或 Grok。';
 
 export type MemberGroup = 'core' | 'advisor';
 
 export type MemberStatus = 'standby' | 'thinking' | 'offline';
 
-export type MeetingMode = 'quick' | 'brief' | 'full' | 'saver';
+export type MeetingMode = 'quick' | 'brief' | 'full' | 'saver' | 'external';
+
+export type MeetingStatus =
+  | typeof LEGACY_MEETING_STATUS
+  | '待分析'
+  | '分析中'
+  | '完成'
+  | '失敗'
+  | '待外部回覆'
+  | '離線人工';
+
+export type AnalysisKind = typeof SAVER_TAG | typeof MULTI_TAG | typeof EXTERNAL_TAG;
+
+export type AnalysisSource = 'none' | 'manual' | 'external' | 'backend' | 'mock' | 'cache';
 
 export type CreativeStatus = 'draft' | 'review' | 'live' | 'paused';
 
@@ -49,6 +70,12 @@ export interface KnowledgeEntry {
   updatedAt: string;
 }
 
+export interface MemberView {
+  memberId: string;
+  view: string;
+  reasons: string;
+}
+
 export interface MeetingOutput {
   coreQuestion: string;
   prosCons: string;
@@ -59,6 +86,9 @@ export interface MeetingOutput {
   recommendation: string;
   kpi: string;
   top3: [string, string, string];
+  memberViews: MemberView[];
+  opposition: string;
+  risksToVerify: string;
 }
 
 export interface KeywordHit {
@@ -75,7 +105,11 @@ export interface Meeting {
   routingNote: string;
   modeTag: string | null;
   keywordHits: KeywordHit[];
-  status: typeof MEETING_STATUS;
+  status: MeetingStatus;
+  analysisKind: AnalysisKind;
+  analysisSource: AnalysisSource;
+  errorMessage: string | null;
+  externalPrompt: string | null;
   output: MeetingOutput;
   createdAt: string;
   updatedAt: string;
@@ -114,6 +148,20 @@ export interface Settings {
   dailyCallCap: number;
   outputLengthCap: number;
   quality: QualityMode;
+  backendUrl: string;
+  paidApiApproved: boolean;
+}
+
+export interface UsageCounter {
+  day: string;
+  calls: number;
+}
+
+export interface CacheEntry {
+  key: string;
+  createdAt: string;
+  source: 'backend' | 'mock';
+  output: MeetingOutput;
 }
 
 export interface AppState {
@@ -125,6 +173,8 @@ export interface AppState {
   todos: Todo[];
   creatives: Creative[];
   settings: Settings;
+  usage: UsageCounter;
+  analysisCache: CacheEntry[];
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -133,13 +183,29 @@ export const DEFAULT_SETTINGS: Settings = {
   dailyCallCap: 0,
   outputLengthCap: 1500,
   quality: 'auto',
+  backendUrl: '',
+  paidApiApproved: false,
 };
+
+export const KB_CATEGORIES = [
+  '我的工作背景',
+  '公司背景',
+  '行銷目標',
+  '廣告預算',
+  '廣告渠道',
+  'KPI 標準',
+  '既有工作流程',
+  '歷史決策',
+  '已完成專案',
+  '進行中專案',
+] as const;
 
 export const MEETING_MODES: { id: MeetingMode; label: string; hint: string }[] = [
   { id: 'quick', label: '快速諮詢', hint: '1 位最相符的專家' },
   { id: 'brief', label: '精簡策略會議', hint: '3 位，其中 1 位是反方' },
   { id: 'full', label: '完整八人會議', hint: '8 位全部出席' },
-  { id: 'saver', label: '省額度會議', hint: '單次模型多角色分析' },
+  { id: 'saver', label: '省額度會議', hint: '單次模型多角色模擬' },
+  { id: 'external', label: '外部 AI 分析', hint: '複製提示詞，自行貼到外部模型' },
 ];
 
 export const DEFAULT_MODE: MeetingMode = 'saver';

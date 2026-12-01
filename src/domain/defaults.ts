@@ -17,7 +17,7 @@ export function createInitialState(now = new Date().toISOString()): AppState {
     updatedAt: now,
   }));
   return {
-    version: 1,
+    version: 2,
     memberOverrides: {},
     knowledge,
     meetings: [],
@@ -25,5 +25,7 @@ export function createInitialState(now = new Date().toISOString()): AppState {
     todos: [],
     creatives: [],
     settings: { ...DEFAULT_SETTINGS },
+    usage: { day: now.slice(0, 10), calls: 0 },
+    analysisCache: [],
   };
 }

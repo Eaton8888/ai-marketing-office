@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { routeParticipants } from '../domain/routing';
 import { useStore, type PanelId } from '../state/store';
-import { AI_NOT_CONNECTED, DEFAULT_MODE, MEETING_MODES, groupLabel, modeLabel, type MeetingMode } from '../types';
+import { DEFAULT_MODE, MEETING_MODES, groupLabel, modeLabel, type MeetingMode } from '../types';
 
 const TABS: { id: PanelId; label: string }[] = [
   { id: 'members', label: '成員' },
@@ -72,7 +72,13 @@ export function MeetingDock() {
             submit();
           }}
         >
-          <p className="banner">{AI_NOT_CONNECTED}</p>
+          <p className="banner">
+            {mode === 'external'
+              ? '外部 AI 分析不會呼叫 API。建立紀錄後可複製提示詞，貼到 ChatGPT、Claude 或 Grok，再把回覆貼回。'
+              : store.state.settings.backendUrl.trim()
+                ? '後端網址已填。未核准付費時，伺服器若不是模擬模式會拒絕。失敗不會改寫成假結論。'
+                : '未設定後端。可先用外部 AI 分析，或在資料頁填你自己的後端。0 次上限代表尚未設定，不是剩餘 0%。'}
+          </p>
           <div className="modes" role="radiogroup" aria-label="會議模式">
             {MEETING_MODES.map((item) => (
               <button
@@ -132,10 +138,16 @@ export function MeetingDock() {
           </div>
           <div className="row">
             <button className="btn primary" type="submit" disabled={store.sending || !question.trim()}>
-              {store.sending ? '建立紀錄中…' : '建立會議紀錄'}
+              {store.sending ? '建立紀錄中…' : mode === 'external' ? '建立外部提示' : '建立會議紀錄'}
             </button>
-            <button className="btn" type="button" disabled title="第二階段開放：停止生成。目前沒有進行中的模型請求。">
-              停止（第二階段）
+            <button
+              className="btn"
+              type="button"
+              disabled={!store.analysisRunning}
+              title="已送出的請求可能仍會計入模型費用。停止只中止這個瀏覽器的等待。"
+              onClick={store.cancelAnalysis}
+            >
+              停止
             </button>
             {store.gatheringIds ? (
               <button className="btn" type="button" onClick={store.dismissGathering}>

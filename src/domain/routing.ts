@@ -1,4 +1,4 @@
-import { RULE_LABEL, SAVER_TAG, type KeywordHit, type MeetingMode, type Member } from '../types';
+import { EXTERNAL_TAG, RULE_LABEL, SAVER_TAG, type KeywordHit, type MeetingMode, type Member } from '../types';
 
 export interface RouteResult {
   ids: string[];
@@ -118,8 +118,11 @@ export function routeParticipants(question: string, members: Member[], mode: Mee
   }
   return {
     ids,
-    note: `${RULE_LABEL}：${detail}此模式為「${SAVER_TAG}」。第二階段才會把這些角色併入同一次模型請求；目前不會呼叫模型，也不會產生分析。`,
-    modeTag: SAVER_TAG,
+    note:
+      mode === 'external'
+        ? `${RULE_LABEL}：${detail}此模式為「${EXTERNAL_TAG}」，只產生可複製的提示詞，不會呼叫模型。`
+        : `${RULE_LABEL}：${detail}此模式為「${SAVER_TAG}」：若呼叫後端，多個角色會併入同一次請求。`,
+    modeTag: mode === 'external' ? EXTERNAL_TAG : SAVER_TAG,
     hits,
   };
 }

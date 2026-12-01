@@ -7,7 +7,7 @@ import { buildMeeting, todosFromMeeting } from './meeting';
 import { MEMBER_SEEDS, mergeMembers } from './members';
 import { routeParticipants, shouldBlockDuplicate } from './routing';
 import { parseImport, serializeState, validateState } from './validate';
-import { MEETING_STATUS, SAVER_TAG } from '../types';
+import { SAVER_TAG } from '../types';
 
 const members = mergeMembers({});
 
@@ -62,7 +62,7 @@ describe('routing', () => {
 describe('meetings and import', () => {
   it('creates an empty template and round-trips', () => {
     const meeting = buildMeeting('短影音腳本', 'saver', {});
-    expect(meeting.status).toBe(MEETING_STATUS);
+    expect(meeting.status).toBe('待分析');
     expect(meeting.output.planA).toBe('');
     expect(meeting.output.top3).toEqual(['', '', '']);
     expect(meeting.routingMethod).toBe('rule-based-keywords');

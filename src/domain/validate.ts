@@ -1,11 +1,14 @@
 import { MEMBER_SEEDS } from './members';
-import { MEETING_STATUS, SAVER_TAG, type AppState, type CreativeStatus, type Meeting, type MeetingMode, type MemberGroup, type MemberOverride, type MemberStatus, type QualityMode, type Settings } from '../types';
+import { analysisKindFor } from './meeting';
+import { EXTERNAL_TAG, LEGACY_MEETING_STATUS, LEGACY_SAVER_TAG, MULTI_TAG, SAVER_TAG, type AnalysisKind, type AnalysisSource, type AppState, type CreativeStatus, type Meeting, type MeetingMode, type MeetingStatus, type MemberGroup, type MemberOverride, type MemberStatus, type QualityMode, type Settings } from '../types';
 
 const ID_RE = /^[A-Za-z0-9_-]{1,80}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/;
 const SEED_IDS = new Set(MEMBER_SEEDS.map((member) => member.id));
 const ALL_IDS = MEMBER_SEEDS.map((member) => member.id);
-const MODES = new Set<MeetingMode>(['quick', 'brief', 'full', 'saver']);
+const MODES = new Set<MeetingMode>(['quick', 'brief', 'full', 'saver', 'external']);
+const MEETING_STATUSES = new Set<MeetingStatus>([LEGACY_MEETING_STATUS, '待分析', '分析中', '完成', '失敗', '待外部回覆', '離線人工']);
+const SAVER_TAGS = new Set([SAVER_TAG, LEGACY_SAVER_TAG]);
 const GROUPS = new Set<MemberGroup>(['core', 'advisor']);
 const STATUSES = new Set<MemberStatus>(['standby', 'thinking', 'offline']);
 const CREATIVE = new Set<CreativeStatus>(['draft', 'review', 'live', 'paused']);
@@ -22,6 +25,8 @@ const TOP_KEYS = new Set([
   'todos',
   'creatives',
   'settings',
+  'usage',
+  'analysisCache',
 ]);
 
 function isPlain(value: unknown): value is Record<string, unknown> {
@@ -42,8 +47,8 @@ export function validateState(input: unknown): { ok: true; state: AppState } | {
   const errors: string[] = [];
   if (!isPlain(input)) return { ok: false, error: '根節點必須是 JSON 物件' };
   if (input.app !== undefined && input.app !== 'ai-marketing-office') errors.push('app 必須是 ai-marketing-office');
-  if (input.phase !== undefined && input.phase !== 1) errors.push('此檔案不是第一階段格式');
-  if (input.version !== 1) errors.push('需要 version: 1');
+  if (input.phase !== undefined && input.phase !== 1 && input.phase !== 2) errors.push('phase 必須是 1 或 2');
+  if (input.version !== 1 && input.version !== 2) errors.push('需要 version: 1 或 2');
   for (const key of Object.keys(input)) {
     if (!TOP_KEYS.has(key)) errors.push(`不認識的欄位 ${key}`);
   }
@@ -62,7 +67,18 @@ export function validateState(input: unknown): { ok: true; state: AppState } | {
   }
   return {
     ok: true,
-    state: { version: 1, memberOverrides, knowledge, meetings, decisions, todos, creatives, settings },
+    state: {
+      version: 2,
+      memberOverrides,
+      knowledge,
+      meetings,
+      decisions,
+      todos,
+      creatives,
+      settings,
+      usage: { day: new Date().toISOString().slice(0, 10), calls: 0 },
+      analysisCache: [],
+    },
   };
 }
 
@@ -167,8 +183,11 @@ function readMeetings(value: unknown, errors: string[]): Meeting[] | null {
     const routingNote = asString(item.routingNote, 1, 1200, `${label} 路由說明`, errors);
     const modeTag = item.modeTag === null || typeof item.modeTag === 'string' ? (item.modeTag as string | null) : undefined;
     if (modeTag === undefined) errors.push(`${label} modeTag 不正確`);
-    if (mode === 'saver' && modeTag !== SAVER_TAG) errors.push(`${label} 省額度會議必須標記「${SAVER_TAG}」`);
-    if (mode && mode !== 'saver' && modeTag !== null) errors.push(`${label} 此模式不應有多角色標記`);
+    if (mode === 'saver' && (typeof modeTag !== 'string' || !SAVER_TAGS.has(modeTag))) errors.push(`${label} 省額度會議標記不正確`);
+    if (mode === 'external' && modeTag !== EXTERNAL_TAG) errors.push(`${label} 必須標記「${EXTERNAL_TAG}」`);
+    if (mode && mode !== 'saver' && mode !== 'external' && modeTag !== null && modeTag !== MULTI_TAG) {
+      errors.push(`${label} 的模式標記不正確`);
+    }
     if (participantIds && mode === 'quick' && participantIds.length !== 1) errors.push(`${label} 快速諮詢只能有 1 位`);
     if (participantIds && mode === 'brief' && (participantIds.length !== 3 || !participantIds.includes('zero'))) {
       errors.push(`${label} 精簡策略會議必須是 3 人且包含 Zero`);
@@ -176,12 +195,12 @@ function readMeetings(value: unknown, errors: string[]): Meeting[] | null {
     if (participantIds && mode === 'full' && [...participantIds].sort().join() !== [...ALL_IDS].sort().join()) {
       errors.push(`${label} 完整會議必須包含全部 8 位`);
     }
-    if (participantIds && mode === 'saver' && (participantIds.length < 1 || participantIds.length > 8)) {
-      errors.push(`${label} 省額度會議人數不正確`);
+    if (participantIds && (mode === 'saver' || mode === 'external') && (participantIds.length < 1 || participantIds.length > 8)) {
+      errors.push(`${label} 出席人數不正確`);
     }
     const keywordHits = readHits(item.keywordHits, label, errors);
-    const status = item.status === MEETING_STATUS ? MEETING_STATUS : null;
-    if (!status) errors.push(`${label} 狀態必須是「待 AI 分析（第二階段開放）」`);
+    const status = MEETING_STATUSES.has(item.status as MeetingStatus) ? (item.status as MeetingStatus) : null;
+    if (!status) errors.push(`${label} 的狀態不正確`);
     const output = readOutput(item.output, label, errors);
     const createdAt = asDate(item.createdAt, label, errors);
     const updatedAt = asDate(item.updatedAt, label, errors);
@@ -198,6 +217,10 @@ function readMeetings(value: unknown, errors: string[]): Meeting[] | null {
       modeTag,
       keywordHits,
       status,
+      analysisKind: readAnalysisKind(item.analysisKind, mode),
+      analysisSource: readSource(item.analysisSource),
+      errorMessage: typeof item.errorMessage === 'string' ? item.errorMessage.slice(0, 2000) : null,
+      externalPrompt: typeof item.externalPrompt === 'string' ? item.externalPrompt.slice(0, 30000) : null,
       output,
       createdAt,
       updatedAt,
@@ -258,7 +281,33 @@ function readOutput(value: unknown, label: string, errors: string[]) {
     recommendation: output.recommendation as string,
     kpi: output.kpi as string,
     top3: top3 as [string, string, string],
+    memberViews: readMemberViews(value.memberViews),
+    opposition: typeof value.opposition === 'string' ? value.opposition.slice(0, 8000) : '',
+    risksToVerify: typeof value.risksToVerify === 'string' ? value.risksToVerify.slice(0, 8000) : '',
   };
+}
+
+function readMemberViews(value: unknown) {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((item) => isPlain(item) && typeof item.memberId === 'string' && SEED_IDS.has(item.memberId) && typeof item.view === 'string')
+    .slice(0, 8)
+    .map((item) => ({
+      memberId: item.memberId as string,
+      view: (item.view as string).slice(0, 4000),
+      reasons: typeof item.reasons === 'string' ? item.reasons.slice(0, 4000) : '',
+    }));
+}
+
+function readAnalysisKind(value: unknown, mode: MeetingMode): AnalysisKind {
+  if (value === SAVER_TAG || value === MULTI_TAG || value === EXTERNAL_TAG) return value;
+  if (value === LEGACY_SAVER_TAG) return SAVER_TAG;
+  return analysisKindFor(mode);
+}
+
+function readSource(value: unknown): AnalysisSource {
+  if (value === 'manual' || value === 'external' || value === 'backend' || value === 'mock' || value === 'cache' || value === 'none') return value;
+  return 'none';
 }
 
 function readDecisions(value: unknown, meetingIds: Set<string>, errors: string[]) {
@@ -354,7 +403,18 @@ function readSettings(value: unknown, errors: string[]): Settings | null {
   const quality = QUALITY.has(value.quality as QualityMode) ? (value.quality as QualityMode) : null;
   if (!quality) errors.push('畫質設定不正確');
   if (quotaBudget === null || maxCallsPerMeeting === null || dailyCallCap === null || outputLengthCap === null || !quality) return null;
-  return { quotaBudget, maxCallsPerMeeting, dailyCallCap, outputLengthCap, quality };
+  const backendUrl = value.backendUrl === undefined ? '' : asString(value.backendUrl, 0, 300, '後端網址', errors);
+  if (backendUrl === null) return null;
+  if (backendUrl && !/^https:\/\//.test(backendUrl) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(backendUrl)) {
+    errors.push('後端網址必須是 https，或本機 http://127.0.0.1 / localhost');
+    return null;
+  }
+  const paidApiApproved = value.paidApiApproved === undefined ? false : value.paidApiApproved === true;
+  if (value.paidApiApproved !== undefined && typeof value.paidApiApproved !== 'boolean') {
+    errors.push('paidApiApproved 必須是布林值');
+    return null;
+  }
+  return { quotaBudget, maxCallsPerMeeting, dailyCallCap, outputLengthCap, quality, backendUrl, paidApiApproved };
 }
 
 function asString(value: unknown, min: number, max: number, label: string, errors: string[]): string | null {

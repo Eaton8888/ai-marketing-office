@@ -14,6 +14,7 @@ export interface ModelResponse {
   text: string;
   inputTokens?: number;
   outputTokens?: number;
+  mock?: boolean;
 }
 
 /**
@@ -38,5 +39,5 @@ export function getModelProvider(): ModelProvider {
 }
 
 export function describeProvider(): { id: 'disabled'; label: string } {
-  return { id: 'disabled', label: '未連接（第二階段後端）' };
+  return { id: 'disabled', label: '未設定後端' };
 }

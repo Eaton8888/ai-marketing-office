@@ -1,9 +1,15 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { mergeMembers } from '../domain/members';
 import { getSeed } from '../domain/members';
-import { buildMeeting, todosFromMeeting } from '../domain/meeting';
+import { buildMeeting, emptyOutput, todosFromMeeting } from '../domain/meeting';
+import { buildExternalPrompt } from '../domain/prompt';
 import { shouldBlockDuplicate } from '../domain/routing';
+import { cacheKey, checkSpend, findCache, planCalls, rememberCache, reserveCalls } from '../domain/quota';
+import type { ParsedReply } from '../domain/parseReply';
+import { applyImport, type ImportSection } from '../domain/importApply';
 import { createInitialState } from '../domain/defaults';
+import { executeAnalysis } from './executeAnalysis';
+import { readToken, writeToken } from './token';
 import { loadState, saveState } from '../storage/repository';
 import { uid } from '../utils/id';
 import {
@@ -34,6 +40,8 @@ interface StoreValue {
   toast: string | null;
   storageWarning: string | null;
   sending: boolean;
+  analysisRunning: boolean;
+  accessToken: string;
   togglePanel: (panel: PanelId) => void;
   closePanel: () => void;
   openMember: (id: string) => void;
@@ -63,6 +71,11 @@ interface StoreValue {
   updateSettings: (patch: Partial<Settings>) => string | null;
   replaceAll: (next: AppState) => void;
   resetAll: () => void;
+  setAccessToken: (token: string) => void;
+  runAnalysis: (meetingId: string) => Promise<string | null>;
+  cancelAnalysis: () => void;
+  importExternal: (meetingId: string, parsed: ParsedReply) => void;
+  applyScopedImport: (incoming: AppState, how: 'merge' | 'replace', sections: ImportSection[]) => void;
 }
 
 const StoreContext = createContext<StoreValue | null>(null);
@@ -78,7 +91,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<string | null>(null);
   const [storageWarning, setStorageWarning] = useState<string | null>(boot.warning);
   const [sending, setSending] = useState(false);
+  const [analysisRunning, setAnalysisRunning] = useState(false);
+  const [accessToken, setAccessTokenState] = useState(readToken);
   const lock = useRef(false);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     const error = saveState(state);
@@ -108,6 +124,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       toast,
       storageWarning,
       sending,
+      analysisRunning,
+      accessToken,
       togglePanel: (next) => {
         setPanel((current) => (current === next ? null : next));
         if (next === 'members') setSelectedMemberId(null);
@@ -209,11 +227,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         lock.current = true;
         setSending(true);
         const meeting = buildMeeting(q, mode, state.memberOverrides);
+        if (mode === 'external') {
+          meeting.externalPrompt = buildExternalPrompt({
+            question: q,
+            members,
+            participantIds: meeting.participantIds,
+            knowledge: state.knowledge,
+            routingNote: meeting.routingNote,
+          });
+        }
         setState((current) => ({ ...current, meetings: [meeting, ...current.meetings] }));
         setGatheringMeetingId(meeting.id);
         setActiveMeetingId(meeting.id);
         setPanel('meetings');
-        notify('已建立會議紀錄。狀態：待 AI 分析（第二階段開放）。沒有產生分析內容。');
+        notify(mode === 'external' ? '已建立外部分析紀錄。請複製提示詞，這一步不會呼叫模型。' : '已建立會議紀錄。尚未產生分析內容。');
         window.setTimeout(() => {
           lock.current = false;
           setSending(false);
@@ -361,6 +388,123 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setState((current) => ({ ...current, settings: { ...current.settings, ...patch } }));
         return null;
       },
+      setAccessToken: (token) => {
+        setAccessTokenState(token);
+        writeToken(token);
+      },
+      cancelAnalysis: () => {
+        abortRef.current?.abort();
+        notify('已要求停止。若請求已經送出，模型供應商仍可能計費。停止只中止這個瀏覽器的等待。');
+      },
+      importExternal: (meetingId, parsed) => {
+        const now = new Date().toISOString();
+        setState((current) => {
+          const meeting = current.meetings.find((item) => item.id === meetingId);
+          if (!meeting) return current;
+          const meetings = current.meetings.map((item) =>
+            item.id === meetingId
+              ? {
+                  ...item,
+                  output: parsed.output,
+                  status: '完成' as const,
+                  analysisSource: 'external' as const,
+                  errorMessage: parsed.warnings.join(' ') || null,
+                  updatedAt: now,
+                }
+              : item,
+          );
+          const decisions = parsed.decisionTitle.trim()
+            ? [{ id: uid(), title: parsed.decisionTitle.trim(), content: parsed.decision || parsed.output.recommendation, meetingId, createdAt: now, updatedAt: now }, ...current.decisions]
+            : current.decisions;
+          const made = todosFromMeeting({ ...meeting, output: parsed.output }, current.todos, now);
+          return { ...current, meetings, decisions, todos: [...made.todos, ...current.todos] };
+        });
+        notify('已匯入外部回覆。內容來自你貼上的文字，不是本站呼叫的模型。');
+      },
+      applyScopedImport: (incoming, how, sections) => {
+        setState((current) => applyImport(current, incoming, how, sections));
+        setGatheringMeetingId(null);
+        notify(how === 'merge' ? '已依勾選區段合併匯入' : '已依勾選區段取代匯入');
+      },
+      runAnalysis: async (meetingId) => {
+        if (analysisRunning) return '已有分析進行中';
+        const meeting = state.meetings.find((item) => item.id === meetingId);
+        if (!meeting) return '找不到會議';
+        if (meeting.mode === 'external') return '外部分析請貼回回覆，不會呼叫後端';
+        if (!state.settings.backendUrl.trim() || !accessToken.trim()) return '未設定後端';
+        const participants = meeting.participantIds.map((id) => members.find((member) => member.id === id)).filter((member) => !!member);
+        const plan = planCalls(meeting.mode, participants.length, state.settings.maxCallsPerMeeting);
+        const gate = checkSpend(state.settings, state.usage, plan.calls);
+        if (!gate.ok) {
+          setState((current) => ({
+            ...current,
+            meetings: current.meetings.map((item) => (item.id === meetingId ? { ...item, status: '失敗', errorMessage: gate.reason, updatedAt: new Date().toISOString() } : item)),
+          }));
+          notify(gate.reason || '已停用後端呼叫');
+          return gate.reason;
+        }
+        const key = cacheKey({
+          question: meeting.question,
+          mode: meeting.mode,
+          participantIds: meeting.participantIds,
+          knowledge: state.knowledge,
+          outputLengthCap: state.settings.outputLengthCap,
+          shape: plan.shape,
+        });
+        const cached = findCache(state.analysisCache, key);
+        if (cached) {
+          setState((current) => ({
+            ...current,
+            meetings: current.meetings.map((item) =>
+              item.id === meetingId ? { ...item, output: cached.output, status: '完成', analysisSource: 'cache', errorMessage: '使用本機快取，沒有新的模型呼叫。', updatedAt: new Date().toISOString() } : item,
+            ),
+          }));
+          notify('已使用快取，沒有新的模型呼叫。');
+          return null;
+        }
+        const controller = new AbortController();
+        abortRef.current = controller;
+        setAnalysisRunning(true);
+        setState((current) => ({
+          ...current,
+          usage: reserveCalls(current.usage, plan.calls),
+          meetings: current.meetings.map((item) => (item.id === meetingId ? { ...item, status: '分析中', errorMessage: plan.degraded, updatedAt: new Date().toISOString() } : item)),
+        }));
+        try {
+          const result = await executeAnalysis({
+            meeting,
+            members,
+            knowledge: state.knowledge,
+            settings: state.settings,
+            token: accessToken,
+            signal: controller.signal,
+          });
+          const note = [result.degraded, result.source === 'mock' ? '伺服器回傳的是測試用模擬輸出，不是真實分析。' : null].filter(Boolean).join(' ');
+          setState((current) => ({
+            ...current,
+            analysisCache: rememberCache(current.analysisCache, { key, createdAt: new Date().toISOString(), source: result.source, output: result.output }),
+            meetings: current.meetings.map((item) =>
+              item.id === meetingId
+                ? { ...item, output: result.output, status: '完成', analysisSource: result.source, analysisKind: result.shape === 'single-simulation' && meeting.mode !== 'saver' ? '單次模型多角色模擬' : item.analysisKind, errorMessage: note || null, updatedAt: new Date().toISOString() }
+                : item,
+            ),
+          }));
+          notify(result.source === 'mock' ? '收到測試用模擬輸出，不是真實分析。' : '後端分析已寫入會議紀錄。');
+          return null;
+        } catch (error) {
+          const aborted = error instanceof DOMException && error.name === 'AbortError';
+          const message = aborted ? '已停止等待。若請求已經送出，模型供應商仍可能計費。' : error instanceof Error ? error.message : '分析失敗';
+          setState((current) => ({
+            ...current,
+            meetings: current.meetings.map((item) => (item.id === meetingId ? { ...item, status: '失敗', output: emptyOutput(), errorMessage: message, updatedAt: new Date().toISOString() } : item)),
+          }));
+          notify(message);
+          return message;
+        } finally {
+          abortRef.current = null;
+          setAnalysisRunning(false);
+        }
+      },
       replaceAll: (next) => {
         setState(next);
         setGatheringMeetingId(null);
@@ -379,7 +523,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         notify('已恢復空白範本');
       },
     };
-  }, [state, members, panel, selectedMemberId, activeMeetingId, gatheringIds, linkedMeetingId, toast, storageWarning, sending]);
+  }, [state, members, panel, selectedMemberId, activeMeetingId, gatheringIds, linkedMeetingId, toast, storageWarning, sending, analysisRunning, accessToken]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }
@@ -435,6 +579,8 @@ function validSettings(settings: Settings): boolean {
   const ints = [settings.quotaBudget, settings.maxCallsPerMeeting, settings.dailyCallCap, settings.outputLengthCap];
   if (ints.some((value) => !Number.isInteger(value) || value < 0)) return false;
   if (settings.quotaBudget > 10_000_000 || settings.maxCallsPerMeeting > 100 || settings.dailyCallCap > 10_000 || settings.outputLengthCap > 200_000) return false;
+  if (settings.backendUrl && !/^https:\/\//.test(settings.backendUrl) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(settings.backendUrl)) return false;
+  if (typeof settings.paidApiApproved !== 'boolean') return false;
   return settings.quality === 'auto' || settings.quality === 'high' || settings.quality === 'low';
 }
 

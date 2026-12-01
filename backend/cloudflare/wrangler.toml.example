@@ -1,0 +1,15 @@
+name = "ai-marketing-office-api"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+# Copy to wrangler.toml locally. Do not commit secrets.
+# wrangler secret put OWNER_TOKEN
+# wrangler secret put OPENAI_API_KEY
+# wrangler secret put ANTHROPIC_API_KEY
+# wrangler secret put XAI_API_KEY
+
+[vars]
+AI_PROVIDER = "mock"
+PAID_ENABLED = "false"
+DAILY_CAP = "30"
+ALLOWED_ORIGINS = "https://eaton8888.github.io,http://127.0.0.1:5173,http://localhost:5173"
