@@ -121,7 +121,7 @@ export function MeetingDock() {
                     const member = store.members.find((item) => item.id === id);
                     const hit = preview.hits.find((item) => item.id === id);
                     return (
-                      <span key={id} className="chip-person" style={{ borderColor: member?.accent }}>
+                      <span key={id} className="chip-person">
                         <b>{member?.name ?? id}</b>
                         <small>
                           {member ? groupLabel(member.group, true) : ''}

@@ -30,7 +30,7 @@ export function App() {
             gl={{ antialias: !low, powerPreference: 'high-performance' }}
             onCreated={({ gl, camera }) => {
               gl.toneMapping = THREE.ACESFilmicToneMapping;
-              gl.toneMappingExposure = 1.12;
+              gl.toneMappingExposure = 1.02;
               gl.shadowMap.type = THREE.PCFSoftShadowMap;
               camera.lookAt(0, 0.35, 0.2);
             }}

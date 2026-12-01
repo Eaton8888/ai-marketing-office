@@ -79,6 +79,11 @@ function MembersPanel() {
   return <MemberDetail id={selected.id} />;
 }
 
+/** Cutaway is one floor. Stored floor 2 is leftover metadata and is not shown. */
+function seatFloor(zone: string): string {
+  return `1F · ${zone}`;
+}
+
 function GroupList({ title, ids }: { title: string; ids: string[] }) {
   const store = useStore();
   return (
@@ -92,13 +97,13 @@ function GroupList({ title, ids }: { title: string; ids: string[] }) {
           return (
             <li key={id}>
               <button type="button" className="item" onClick={() => store.openMember(id)}>
-                <i style={{ background: member.accent }} />
+                <i />
                 <span>
                   <b>
                     {member.name} · {member.title}
                   </b>
                   <small>
-                    {member.floor}F {member.zone} · {gathered ? '會議中' : statusLabel(member.status)}
+                    {seatFloor(member.zone)} · {gathered ? '會議中' : statusLabel(member.status)}
                   </small>
                 </span>
               </button>
@@ -148,11 +153,9 @@ function MemberDetail({ id }: { id: string }) {
       >
         返回名單
       </button>
-      <h2 style={{ color: member.accent }}>{member.name}</h2>
+      <h2>{member.name}</h2>
       <p>{member.title}</p>
-      <p className="muted">
-        {member.floor}F · {member.zone}
-      </p>
+      <p className="muted">{seatFloor(member.zone)}</p>
       <label className="field">
         <span>分組</span>
         <select value={member.group} onChange={(event) => store.updateMember(member.id, { group: event.target.value as 'core' | 'advisor' })}>

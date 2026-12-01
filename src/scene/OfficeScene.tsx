@@ -29,11 +29,12 @@ export function OfficeScene({
   return (
     <>
       <Backdrop />
-      <hemisphereLight args={['#9eb4d0', '#1a1e28', 0.55]} />
-      <ambientLight intensity={0.22} />
+      <hemisphereLight args={['#fff6ea', '#cbbba6', 0.72]} />
+      <ambientLight intensity={0.38} color="#fff4e8" />
       <directionalLight
         position={[6, 14, 8]}
-        intensity={1.25}
+        intensity={1.45}
+        color="#fff8ee"
         castShadow={!low}
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
@@ -45,8 +46,8 @@ export function OfficeScene({
         shadow-camera-bottom={-16}
         shadow-bias={-0.00035}
       />
-      <pointLight position={[-4, 4, 2]} color="#4aa3ff" intensity={6} distance={14} />
-      <pointLight position={[4, 3.5, 3]} color="#d7b56a" intensity={2.2} distance={8} />
+      <pointLight position={[-3.2, 3.2, 1.2]} color="#fff4e0" intensity={2.2} distance={10} />
+      <pointLight position={[4.2, 2.8, 2.4]} color="#e7c48a" intensity={1.1} distance={7} />
       <Architecture textures={textures} low={low} />
       <Screens textures={textures} />
       <Desks textures={textures} low={low} />
@@ -57,7 +58,7 @@ export function OfficeScene({
       <CameraRig />
       {!low ? (
         <EffectComposer multisampling={0} enableNormalPass={false}>
-          <Bloom intensity={0.28} luminanceThreshold={0.82} mipmapBlur radius={0.35} />
+          <Bloom intensity={0.08} luminanceThreshold={0.92} mipmapBlur radius={0.25} />
         </EffectComposer>
       ) : null}
     </>
@@ -75,14 +76,12 @@ function Backdrop() {
           varying vec3 vPos;
           void main() {
             float h = clamp(vPos.y / 26.0 + 0.45, 0.0, 1.0);
-            vec3 top = vec3(0.07, 0.10, 0.16);
-            vec3 mid = vec3(0.05, 0.07, 0.12);
-            vec3 bot = vec3(0.03, 0.04, 0.07);
-            vec3 col = mix(bot, mix(mid, top, smoothstep(0.0, 1.0, h)), 0.85 + h * 0.15);
-            float streak = smoothstep(0.965, 1.0, sin(vPos.x * 1.55 + vPos.z * 0.35));
-            float streak2 = smoothstep(0.972, 1.0, sin(vPos.x * 0.72 - 1.4));
-            col += vec3(0.25, 0.45, 0.7) * streak * 0.18;
-            col += vec3(0.15, 0.25, 0.4) * streak2 * 0.12;
+            vec3 top = vec3(0.95, 0.91, 0.84);
+            vec3 mid = vec3(0.86, 0.80, 0.71);
+            vec3 bot = vec3(0.72, 0.66, 0.58);
+            vec3 col = mix(bot, mix(mid, top, smoothstep(0.0, 1.0, h)), 0.9);
+            float wash = smoothstep(0.92, 1.0, sin(vPos.x * 0.35 + 0.4));
+            col += vec3(0.08, 0.05, 0.02) * wash * 0.25;
             gl_FragColor = vec4(col, 1.0);
           }
         `,

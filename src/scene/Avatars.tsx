@@ -18,6 +18,18 @@ const SKIN: Record<string, string> = {
   ceo: '#e4b08c',
 };
 
+const CLOTH: Record<string, string> = {
+  atlas: '#8a5a3a',
+  ace: '#1c1a18',
+  muse: '#efe6d6',
+  nova: '#8d8478',
+  zero: '#161412',
+  morgan: '#3a2a22',
+  byte: '#2c2926',
+  hunter: '#a67c52',
+  ceo: '#f4efe6',
+};
+
 const HAIR: Record<string, string> = {
   atlas: '#241c18',
   ace: '#1b1e2a',
@@ -54,9 +66,9 @@ export function Avatars({
       <CeoAvatar onSelect={onSelectCeo} />
       <group position={[CEO_SEAT.x, CEO_SEAT.y, CEO_SEAT.z]} rotation={[0, CEO_SEAT.rot, 0]}>
         <Html position={[0, 1.7, 0]} center distanceFactor={24} zIndexRange={[8, 0]} pointerEvents="none">
-          <button type="button" className="nameplate" style={{ ['--accent' as string]: '#d6e6ff', pointerEvents: 'auto' }} onClick={onSelectCeo} onPointerDown={(event) => event.stopPropagation()}>
+          <button type="button" className="nameplate" style={{ ['--accent' as string]: '#8a7044', pointerEvents: 'auto' }} onClick={onSelectCeo} onPointerDown={(event) => event.stopPropagation()}>
             <span className="nameplate-row">
-              <i className="dot" style={{ background: '#d6e6ff' }} />
+              <i className="dot" style={{ background: '#8a7044' }} />
               <b>柴</b>
               <em>您</em>
             </span>
@@ -149,17 +161,17 @@ function MemberAvatar({
           document.body.style.cursor = 'default';
         }}
       >
-        <AvatarBody ref={body} id={member.id} accent={member.accent} phase={phaseOf(member.id)} />
+        <AvatarBody ref={body} id={member.id} accent={CLOTH[member.id] ?? '#3a2a22'} phase={phaseOf(member.id)} />
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
           <ringGeometry args={[0.28, 0.34, 20]} />
-          <meshBasicMaterial color={member.accent} transparent opacity={member.group === 'core' ? 0.9 : 0.45} toneMapped={false} />
+          <meshStandardMaterial color="#b08d57" metalness={0.7} roughness={0.35} transparent opacity={member.group === 'core' ? 0.9 : 0.4} />
         </mesh>
       </group>
       <Html position={[0.1, 1.7, 0]} center distanceFactor={24} zIndexRange={[8, 0]} pointerEvents="none">
         <button
           type="button"
           className={`nameplate ${shown}`}
-          style={{ ['--accent' as string]: member.accent, pointerEvents: 'auto' }}
+          style={{ ['--accent' as string]: '#8a7044', pointerEvents: 'auto' }}
           onClick={(event) => {
             event.stopPropagation();
             onSelect();
@@ -222,32 +234,32 @@ const AvatarBody = forwardRef<AvatarHandle, { id: string; accent: string; phase:
         <group ref={legL} position={[-0.11, 0, 0]}>
           <mesh position={[0, -0.24, 0]} castShadow>
             <capsuleGeometry args={[0.055, 0.32, 4, 8]} />
-            <meshStandardMaterial color="#2a3144" />
+            <meshStandardMaterial color="#2a241e" />
           </mesh>
           <group ref={shinL} position={[0, -0.46, 0]}>
             <mesh position={[0, -0.2, 0]}>
               <capsuleGeometry args={[0.048, 0.28, 4, 8]} />
-              <meshStandardMaterial color="#2a3144" />
+              <meshStandardMaterial color="#2a241e" />
             </mesh>
             <mesh position={[0, -0.38, 0.05]}>
               <boxGeometry args={[0.09, 0.05, 0.16]} />
-              <meshStandardMaterial color="#1b212e" />
+              <meshStandardMaterial color="#141210" />
             </mesh>
           </group>
         </group>
         <group ref={legR} position={[0.11, 0, 0]}>
           <mesh position={[0, -0.24, 0]} castShadow>
             <capsuleGeometry args={[0.055, 0.32, 4, 8]} />
-            <meshStandardMaterial color="#2a3144" />
+            <meshStandardMaterial color="#2a241e" />
           </mesh>
           <group ref={shinR} position={[0, -0.46, 0]}>
             <mesh position={[0, -0.2, 0]}>
               <capsuleGeometry args={[0.048, 0.28, 4, 8]} />
-              <meshStandardMaterial color="#2a3144" />
+              <meshStandardMaterial color="#2a241e" />
             </mesh>
             <mesh position={[0, -0.38, 0.05]}>
               <boxGeometry args={[0.09, 0.05, 0.16]} />
-              <meshStandardMaterial color="#1b212e" />
+              <meshStandardMaterial color="#141210" />
             </mesh>
           </group>
         </group>
@@ -335,11 +347,11 @@ function Accessories({ id }: { id: string }) {
       <group position={[0, 0.015, 0.11]}>
         <mesh position={[-0.045, 0, 0]}>
           <torusGeometry args={[0.03, 0.006, 6, 10]} />
-          <meshStandardMaterial color="#d7f4ff" metalness={0.4} />
+          <meshStandardMaterial color="#c4a574" metalness={0.65} roughness={0.35} />
         </mesh>
         <mesh position={[0.045, 0, 0]}>
           <torusGeometry args={[0.03, 0.006, 6, 10]} />
-          <meshStandardMaterial color="#d7f4ff" metalness={0.4} />
+          <meshStandardMaterial color="#c4a574" metalness={0.65} roughness={0.35} />
         </mesh>
       </group>
     );
@@ -353,7 +365,7 @@ function Accessories({ id }: { id: string }) {
         </mesh>
         <mesh position={[0.12, 0, 0]}>
           <sphereGeometry args={[0.032, 8, 8]} />
-          <meshStandardMaterial color={id === 'byte' ? '#3ddc97' : '#3d8bff'} emissive={id === 'byte' ? '#3ddc97' : '#3d8bff'} emissiveIntensity={0.6} />
+          <meshStandardMaterial color="#b08d57" metalness={0.6} roughness={0.4} />
         </mesh>
       </group>
     );
@@ -362,7 +374,7 @@ function Accessories({ id }: { id: string }) {
     return (
       <mesh position={[0, 0.02, 0.16]}>
         <boxGeometry args={[0.28, 0.05, 0.02]} />
-        <meshStandardMaterial color="#2ee6c7" emissive="#2ee6c7" emissiveIntensity={1.2} toneMapped={false} />
+        <meshStandardMaterial color="#b08d57" metalness={0.65} roughness={0.35} />
       </mesh>
     );
   }
@@ -389,7 +401,7 @@ function CeoAvatar({ onSelect }: { onSelect: () => void }) {
         onSelect();
       }}
     >
-      <AvatarBody ref={body} id="ceo" accent="#e8f1ff" phase={1.2} />
+      <AvatarBody ref={body} id="ceo" accent={CLOTH.ceo ?? '#f4efe6'} phase={1.2} />
     </group>
   );
 }

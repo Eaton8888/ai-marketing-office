@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { MEMBER_SEEDS } from '../domain/members';
+import { createLeatherMaps, createOakTexture, type LeatherMaps } from './monogram';
 
 const FONT = '"Droid Sans Fallback", "WenQuanYi Micro Hei", "PingFang TC", "Microsoft JhengHei", sans-serif';
 
@@ -11,13 +12,14 @@ export interface ScreenSpec {
   rotation: [number, number, number];
   size: [number, number];
   glow: string;
+  tone: 'light' | 'dark';
 }
 
 export const SCREENS: ScreenSpec[] = [
-  { id: 'meta', title: 'Meta 廣告', kind: 'line', position: [-6.15, 1.55, -5.84], rotation: [0, 0, 0], size: [1.55, 1.05], glow: '#3d8bff' },
-  { id: 'chatgpt', title: 'ChatGPT Ads', kind: 'bars', position: [-4.45, 1.55, -5.84], rotation: [0, 0, 0], size: [1.55, 1.05], glow: '#67b7ff' },
-  { id: 'budget', title: '預算監控', kind: 'donut', position: [-2.75, 1.55, -5.84], rotation: [0, 0, 0], size: [1.55, 1.05], glow: '#d7b56a' },
-  { id: 'market', title: '市場與庫存', kind: 'map', position: [-1.15, 1.55, -5.84], rotation: [0, 0, 0], size: [1.45, 1.05], glow: '#3d8bff' },
+  { id: 'meta', title: 'Meta 廣告', kind: 'line', position: [-6.15, 1.55, -5.84], rotation: [0, 0, 0], size: [1.55, 1.05], glow: '#c4a574', tone: 'light' },
+  { id: 'chatgpt', title: 'ChatGPT Ads', kind: 'bars', position: [-4.45, 1.55, -5.84], rotation: [0, 0, 0], size: [1.55, 1.05], glow: '#1c1916', tone: 'dark' },
+  { id: 'budget', title: '預算監控', kind: 'donut', position: [-2.75, 1.55, -5.84], rotation: [0, 0, 0], size: [1.55, 1.05], glow: '#b08d57', tone: 'light' },
+  { id: 'market', title: '市場與庫存', kind: 'map', position: [-1.15, 1.55, -5.84], rotation: [0, 0, 0], size: [1.45, 1.05], glow: '#1c1916', tone: 'dark' },
 ];
 
 export interface OfficeTextures {
@@ -25,6 +27,7 @@ export interface OfficeTextures {
   desks: Record<string, THREE.Texture>;
   signs: Record<string, THREE.Texture>;
   floors: { ground: THREE.Texture; deck: THREE.Texture };
+  leather: LeatherMaps;
   plaque: THREE.Texture;
   header: THREE.Texture;
   strategy: THREE.Texture;
@@ -41,18 +44,20 @@ export function createOfficeTextures(): OfficeTextures {
     signs[member.id] = signTexture(member.zone);
   }
   const floors = {
-    ground: floorTexture(8, 6),
+    ground: createOakTexture(),
     deck: floorTexture(6, 2),
   };
+  const leather = createLeatherMaps();
   const plaque = plaqueTexture();
   const header = headerTexture();
   const strategy = strategyTexture();
-  const all = [...Object.values(screens), ...Object.values(desks), ...Object.values(signs), floors.ground, floors.deck, plaque, header, strategy];
+  const all = [...Object.values(screens), ...Object.values(desks), ...Object.values(signs), floors.ground, floors.deck, leather.color, leather.normal, plaque, header, strategy];
   return {
     screens,
     desks,
     signs,
     floors,
+    leather,
     plaque,
     header,
     strategy,
@@ -62,13 +67,14 @@ export function createOfficeTextures(): OfficeTextures {
 
 function chartTexture(title: string, kind: ScreenSpec['kind'], world: [number, number]): THREE.Texture {
   const [w, h] = canvasSize(world);
+  const dark = title === 'ChatGPT Ads' || title === '市場與庫存';
+  const ink = dark ? '#f6f1e8' : '#1c1916';
+  const paper = dark ? '#1c1916' : '#f6f1e8';
+  const grid = dark ? 'rgba(244,236,220,0.08)' : 'rgba(80,60,40,0.08)';
   return makeTexture(w, h, (ctx) => {
-    const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#10203a');
-    bg.addColorStop(1, '#070f1e');
-    ctx.fillStyle = bg;
+    ctx.fillStyle = paper;
     ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = 'rgba(130, 200, 255, 0.14)';
+    ctx.strokeStyle = grid;
     ctx.lineWidth = 1;
     for (let x = 0; x < w; x += 48) {
       ctx.beginPath();
@@ -83,20 +89,20 @@ function chartTexture(title: string, kind: ScreenSpec['kind'], world: [number, n
       ctx.stroke();
     }
     const titleSize = Math.max(22, Math.round(h * 0.085));
-    ctx.fillStyle = '#eef7ff';
+    ctx.fillStyle = ink;
     ctx.font = `700 ${titleSize}px ${FONT}`;
     ctx.textBaseline = 'top';
     ctx.fillText(title, 28, 22);
-    ctx.fillStyle = 'rgba(186, 214, 236, 0.8)';
+    ctx.fillStyle = dark ? 'rgba(232,214,184,0.75)' : '#6e6458';
     ctx.font = `500 ${Math.max(14, Math.round(titleSize * 0.48))}px ${FONT}`;
     ctx.fillText('指數，非真實帳戶', 28, 22 + titleSize + 8);
     const top = 22 + titleSize + 36;
     const values = series(title, kind === 'kpis' ? 4 : 6);
     if (kind === 'bars' || kind === 'mini') drawBars(ctx, values, 36, top, w - 72, h - top - 28);
     if (kind === 'line') drawLine(ctx, values, 36, top, w - 72, h - top - 28);
-    if (kind === 'donut') drawDonut(ctx, values.slice(0, 4), w, top, h);
-    if (kind === 'kpis') drawKpis(ctx, values, 28, top, w - 56, h - top - 24);
-    if (kind === 'list') drawList(ctx, title, 28, top, w - 56, h - top - 20);
+    if (kind === 'donut') drawDonut(ctx, values.slice(0, 4), w, top, h, paper);
+    if (kind === 'kpis') drawKpis(ctx, values, 28, top, w - 56, h - top - 24, dark);
+    if (kind === 'list') drawList(ctx, title, 28, top, w - 56, h - top - 20, dark);
     if (kind === 'map') drawMap(ctx, 36, top, w - 72, h - top - 24);
     badge(ctx, w);
   });
@@ -104,17 +110,17 @@ function chartTexture(title: string, kind: ScreenSpec['kind'], world: [number, n
 
 function floorTexture(cols: number, rows: number): THREE.Texture {
   return makeTexture(1024, Math.round(1024 * (rows / cols)), (ctx, w, h) => {
-    ctx.fillStyle = '#d5dfed';
+    ctx.fillStyle = '#e7dccb';
     ctx.fillRect(0, 0, w, h);
     const gap = 10;
     const tw = w / cols;
     const th = h / rows;
     for (let y = 0; y < rows; y += 1) {
       for (let x = 0; x < cols; x += 1) {
-        ctx.fillStyle = (x + y) % 2 === 0 ? '#f7fbff' : '#e7eef8';
+        ctx.fillStyle = (x + y) % 2 === 0 ? '#f7f1e6' : '#efe4d2';
         roundRect(ctx, x * tw + gap / 2, y * th + gap / 2, tw - gap, th - gap, 14);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(61, 225, 255, 0.28)';
+        ctx.strokeStyle = 'rgba(138, 112, 72, 0.28)';
         ctx.stroke();
       }
     }
@@ -159,10 +165,10 @@ function series(seed: string, count: number): number[] {
 function drawBars(ctx: CanvasRenderingContext2D, values: number[], x: number, y: number, w: number, h: number): void {
   const gap = 16;
   const bw = (w - gap * (values.length - 1)) / values.length;
-  const colors = ['#3de1ff', '#ff4fd8', '#8d7bff', '#f5c14a', '#3ddc97', '#ff8a3d'];
+  const colors = ['#8d5a36', '#1c1916', '#b08d57', '#6e6458', '#c4a574', '#3a2a22'];
   values.forEach((value, index) => {
     const bh = (value / 100) * (h - 18);
-    ctx.fillStyle = colors[index % colors.length] ?? '#3de1ff';
+    ctx.fillStyle = colors[index % colors.length] ?? '#8d5a36';
     roundRect(ctx, x + index * (bw + gap), y + h - bh, bw, bh, 8);
     ctx.fill();
   });
@@ -176,22 +182,22 @@ function drawLine(ctx: CanvasRenderingContext2D, values: number[], x: number, y:
     if (index === 0) ctx.moveTo(px, py);
     else ctx.lineTo(px, py);
   });
-  ctx.strokeStyle = '#3de1ff';
+  ctx.strokeStyle = '#8d5a36';
   ctx.lineWidth = 4;
   ctx.stroke();
   ctx.lineTo(x + w, y + h);
   ctx.lineTo(x, y + h);
   ctx.closePath();
-  ctx.fillStyle = 'rgba(61, 225, 255, 0.16)';
+  ctx.fillStyle = 'rgba(141, 90, 54, 0.16)';
   ctx.fill();
 }
 
-function drawDonut(ctx: CanvasRenderingContext2D, values: number[], w: number, top: number, h: number): void {
+function drawDonut(ctx: CanvasRenderingContext2D, values: number[], w: number, top: number, h: number, paper: string): void {
   const cx = w * 0.5;
   const cy = top + (h - top) * 0.48;
   const radius = Math.min(w, h - top) * 0.28;
   const total = values.reduce((sum, value) => sum + value, 0);
-  const colors = ['#3de1ff', '#ff4fd8', '#f5c14a', '#8d7bff'];
+  const colors = ['#8d5a36', '#1c1916', '#b08d57', '#c4a574'];
   let angle = -Math.PI / 2;
   values.forEach((value, index) => {
     const slice = (value / total) * Math.PI * 2;
@@ -199,37 +205,37 @@ function drawDonut(ctx: CanvasRenderingContext2D, values: number[], w: number, t
     ctx.moveTo(cx, cy);
     ctx.arc(cx, cy, radius, angle, angle + slice);
     ctx.closePath();
-    ctx.fillStyle = colors[index % colors.length] ?? '#3de1ff';
+    ctx.fillStyle = colors[index % colors.length] ?? '#8d5a36';
     ctx.fill();
     angle += slice;
   });
   ctx.beginPath();
   ctx.arc(cx, cy, radius * 0.55, 0, Math.PI * 2);
-  ctx.fillStyle = '#07101e';
+  ctx.fillStyle = paper;
   ctx.fill();
 }
 
-function drawKpis(ctx: CanvasRenderingContext2D, values: number[], x: number, y: number, w: number, h: number): void {
+function drawKpis(ctx: CanvasRenderingContext2D, values: number[], x: number, y: number, w: number, h: number, dark = false): void {
   const labels = ['曝光', '點擊', '轉換', '互動'];
   const gap = 12;
   const bw = (w - gap * 3) / 4;
   values.slice(0, 4).forEach((value, index) => {
     const px = x + index * (bw + gap);
     roundRect(ctx, px, y, bw, h, 12);
-    ctx.fillStyle = 'rgba(12, 28, 52, 0.9)';
+    ctx.fillStyle = dark ? 'rgba(32, 28, 24, 0.9)' : 'rgba(255, 250, 242, 0.9)';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(61, 225, 255, 0.35)';
+    ctx.strokeStyle = 'rgba(176, 141, 87, 0.55)';
     ctx.stroke();
-    ctx.fillStyle = '#9eb4cc';
+    ctx.fillStyle = dark ? '#c4b49a' : '#6e6458';
     ctx.font = `600 ${Math.max(14, Math.round(h * 0.16))}px ${FONT}`;
     ctx.fillText(labels[index] ?? '指數', px + 12, y + 16);
-    ctx.fillStyle = '#f3fbff';
+    ctx.fillStyle = dark ? '#f6f1e8' : '#1c1916';
     ctx.font = `700 ${Math.max(28, Math.round(h * 0.38))}px ${FONT}`;
     ctx.fillText(String(value), px + 12, y + h * 0.42);
   });
 }
 
-function drawList(ctx: CanvasRenderingContext2D, title: string, x: number, y: number, w: number, h: number): void {
+function drawList(ctx: CanvasRenderingContext2D, title: string, x: number, y: number, w: number, h: number, dark = false): void {
   const rows: [string, number][] =
     title === '分析清單'
       ? [
@@ -249,14 +255,14 @@ function drawList(ctx: CanvasRenderingContext2D, title: string, x: number, y: nu
   const rowH = h / rows.length;
   rows.forEach((row, index) => {
     const py = y + index * rowH;
-    ctx.fillStyle = '#d5e8f8';
+    ctx.fillStyle = dark ? '#f6f1e8' : '#1c1916';
     ctx.font = `600 ${Math.max(16, Math.round(rowH * 0.28))}px ${FONT}`;
     ctx.fillText(row[0], x, py + 8);
     roundRect(ctx, x, py + rowH * 0.48, w, Math.max(8, rowH * 0.22), 6);
-    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    ctx.fillStyle = dark ? 'rgba(255,255,255,0.08)' : 'rgba(28,25,22,0.08)';
     ctx.fill();
     roundRect(ctx, x, py + rowH * 0.48, w * (row[1] / 100), Math.max(8, rowH * 0.22), 6);
-    ctx.fillStyle = index % 2 ? '#ff4fd8' : '#3de1ff';
+    ctx.fillStyle = index % 2 ? '#b08d57' : '#8d5a36';
     ctx.fill();
   });
 }
@@ -267,9 +273,9 @@ function drawMap(ctx: CanvasRenderingContext2D, x: number, y: number, w: number,
   ctx.scale(1, 0.62);
   ctx.beginPath();
   ctx.arc(0, 0, Math.min(w, h) * 0.42, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(61, 225, 255, 0.12)';
+  ctx.fillStyle = 'rgba(141, 90, 54, 0.12)';
   ctx.fill();
-  ctx.strokeStyle = '#3de1ff';
+  ctx.strokeStyle = '#8d5a36';
   ctx.lineWidth = 3;
   ctx.stroke();
   ctx.restore();
@@ -284,7 +290,7 @@ function drawMap(ctx: CanvasRenderingContext2D, x: number, y: number, w: number,
   for (const [px, py] of dots) {
     ctx.beginPath();
     ctx.arc(x + w * px, y + h * py, 7, 0, Math.PI * 2);
-    ctx.fillStyle = '#ff4fd8';
+    ctx.fillStyle = '#1c1916';
     ctx.fill();
   }
 }
@@ -292,35 +298,35 @@ function drawMap(ctx: CanvasRenderingContext2D, x: number, y: number, w: number,
 function signTexture(title: string): THREE.Texture {
   return makeTexture(768, 192, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(8, 16, 36, 0.92)';
+    ctx.fillStyle = 'rgba(247, 241, 230, 0.94)';
     roundRect(ctx, 8, 16, w - 16, h - 32, 18);
     ctx.fill();
-    ctx.strokeStyle = '#3de1ff';
+    ctx.strokeStyle = '#b08d57';
     ctx.lineWidth = 6;
     ctx.stroke();
-    ctx.fillStyle = '#f4fbff';
+    ctx.fillStyle = '#1c1916';
     ctx.font = `700 54px ${FONT}`;
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'center';
     ctx.fillText(title, w / 2, h / 2 - 8);
     ctx.font = `700 28px ${FONT}`;
-    ctx.fillStyle = '#ffc14a';
+    ctx.fillStyle = '#8d5a36';
     ctx.fillText('示意資料', w / 2, h / 2 + 36);
   });
 }
 
 function plaqueTexture(): THREE.Texture {
   return makeTexture(1280, 320, (ctx, w, h) => {
-    ctx.fillStyle = '#141a30';
+    ctx.fillStyle = '#f4efe6';
     ctx.fillRect(0, 0, w, h);
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#7af4ff';
+    ctx.fillStyle = '#8a7044';
     ctx.font = `700 42px ${FONT}`;
     ctx.fillText('AI MARKETING OFFICE', w / 2, 78);
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#1c1916';
     ctx.font = `700 64px ${FONT}`;
     ctx.fillText('AI 行銷策略指揮中心', w / 2, 168);
-    ctx.fillStyle = '#9eb6d4';
+    ctx.fillStyle = '#6e6458';
     ctx.font = `500 32px ${FONT}`;
     ctx.fillText('策略 · 會議 · 分析 · 成長', w / 2, 236);
   });
@@ -328,18 +334,18 @@ function plaqueTexture(): THREE.Texture {
 
 function headerTexture(): THREE.Texture {
   return makeTexture(1400, 220, (ctx, w, h) => {
-    ctx.fillStyle = 'rgba(8, 14, 32, 0.88)';
+    ctx.fillStyle = 'rgba(247, 241, 230, 0.94)';
     roundRect(ctx, 8, 12, w - 16, h - 24, 16);
     ctx.fill();
-    ctx.strokeStyle = '#ff4fd8';
+    ctx.strokeStyle = '#b08d57';
     ctx.lineWidth = 6;
     ctx.stroke();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#7af4ff';
+    ctx.fillStyle = '#8a7044';
     ctx.font = `700 36px ${FONT}`;
     ctx.fillText('AI MARKETING COMMAND CENTER', w / 2, h * 0.38);
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#1c1916';
     ctx.font = `700 48px ${FONT}`;
     ctx.fillText('行銷數據指揮中心', w / 2, h * 0.68);
   });
@@ -347,19 +353,16 @@ function headerTexture(): THREE.Texture {
 
 function strategyTexture(): THREE.Texture {
   return makeTexture(1024, 640, (ctx, w, h) => {
-    const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#12304a');
-    bg.addColorStop(1, '#07121f');
-    ctx.fillStyle = bg;
+    ctx.fillStyle = '#f7f1e6';
     ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#e9f7ff';
+    ctx.fillStyle = '#1c1916';
     ctx.font = `700 48px ${FONT}`;
     ctx.textBaseline = 'top';
     ctx.fillText('AI MARKETING STRATEGY', 36, 28);
     ctx.font = `600 32px ${FONT}`;
-    ctx.fillStyle = '#b7e9ff';
+    ctx.fillStyle = '#8d5a36';
     ctx.fillText('策略會議', 36, 86);
-    ctx.strokeStyle = '#3de1ff';
+    ctx.strokeStyle = '#8d5a36';
     ctx.lineWidth = 8;
     ctx.beginPath();
     ctx.moveTo(180, 220);
@@ -385,9 +388,9 @@ function badge(ctx: CanvasRenderingContext2D, w: number): void {
   const x = w - width - 36;
   const y = 16;
   roundRect(ctx, x, y, width + 20, 32, 8);
-  ctx.fillStyle = '#ffc14a';
+  ctx.fillStyle = '#b08d57';
   ctx.fill();
-  ctx.fillStyle = '#241803';
+  ctx.fillStyle = '#1c1916';
   ctx.textBaseline = 'top';
   ctx.fillText(text, x + 10, y + 5);
 }
