@@ -18,23 +18,42 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout main
         uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - name: Install
-        run: npm ci
-      - name: Test
-        run: npm test
-      - name: Build
-        run: npm run build
+
+      - name: Test and build production
+        run: |
+          npm ci
+          npm test
+          npm run build
+          mkdir -p /tmp/site
+          cp -a dist/. /tmp/site/
+
+      - name: Build visual preview branch
+        run: |
+          if git fetch --depth 1 origin cursor/visual-refactor-a-3039; then
+            git checkout --force FETCH_HEAD
+            npm ci
+            npx vite build --base /ai-marketing-office/preview/
+            mkdir -p /tmp/site/preview
+            cp -a dist/. /tmp/site/preview/
+          else
+            echo "Preview branch cursor/visual-refactor-a-3039 is not on origin yet. Publishing main only."
+          fi
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: /tmp/site
 
   deploy:
     needs: build
